@@ -437,7 +437,14 @@ $("pick").onchange = e => { if (e.target.value !== "") select(S.people[+e.target
 S = newState();
 say("Start", "Eight citizens, 100 Energy each. Total supply is fixed.", "ok");
 refresh();
-(function frame() { draw(); requestAnimationFrame(frame); })();
+let lastSig = "";
+(function frame() {
+  draw();
+  // refresh panels whenever someone arrives or the selection changes, so buttons match positions
+  const sig = S.people.map(p => (at(p, p.zone) ? "1" : "0") + p.zone).join("") + (S.selected ? S.selected.id : "-");
+  if (sig !== lastSig) { lastSig = sig; renderSelected(); renderStats(); }
+  requestAnimationFrame(frame);
+})();
 </script>
 </body>
 </html>
