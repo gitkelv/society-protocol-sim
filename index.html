@@ -55,6 +55,20 @@
   .slider { display:grid; grid-template-columns:1fr 60px; gap:4px 10px; align-items:center; font-size:13px; margin-top:8px; }
   .slider input { width:100%; }
   .foot { color:var(--muted); font-size:11px; max-width:1240px; margin:14px auto 0; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  header.top { position:sticky; top:0; background:var(--bg); z-index:5; padding:6px 0; }
+  .gwhy { font-size:12px; color:var(--gold); margin-top:4px; }
+  .gwhy:empty { display:none; }
+  .start-card { border:1px solid #4c3f8a; background:#1a1636; border-radius:12px; padding:10px 12px; margin-top:10px; }
+  .step { font-size:13px; margin-top:4px; }
+  .step.done { color:var(--ok); }
+  .dock { display:none; }
+  @media (max-width:900px) {
+    body { padding-bottom:76px; }
+    .dock { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:6; background:var(--card); border-top:1px solid var(--line); padding:10px 14px; align-items:center; justify-content:space-between; gap:10px; }
+    #dockName { font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  }
+  @media (pointer:coarse) { button, select { min-height:40px; } }
   .overlay { position:fixed; inset:0; background:#05070fcc; display:flex; align-items:center; justify-content:center; padding:18px; z-index:10; }
   .overlay.hidden { display:none; }
   .modal { background:#131830; border:1px solid #4c3f8a; border-radius:16px; padding:22px; max-width:520px; width:100%; }
@@ -96,15 +110,16 @@
         <div class="row" style="margin-top:0"><select id="pick" style="flex:1"></select></div>
         <div id="who" class="muted" style="margin-top:8px">Click a citizen on the map, or pick one above.</div>
         <div id="pins" class="pins"></div>
+        <div id="start"></div>
         <div class="group"><h3>Go to</h3><div class="row" id="goto"></div></div>
-        <div class="group"><h3>Energy</h3><div class="row" id="gEnergy"></div></div>
-        <div class="group"><h3>Identity</h3><div class="row" id="gId"></div></div>
-        <div class="group"><h3>Governance</h3><div class="row" id="gGov"></div></div>
-        <div class="group"><h3>Markets</h3><div class="row" id="gMkt"></div></div>
-        <div class="group"><h3>Courts</h3><div class="row" id="gCourt"></div></div>
-        <div id="why" class="muted" style="font-size:12px;margin-top:6px"></div>
+        <div class="group"><h3>Energy</h3><div class="row" id="gEnergy"></div><div class="gwhy" id="wEnergy"></div></div>
+        <div class="group"><h3>Identity</h3><div class="row" id="gId"></div><div class="gwhy" id="wId"></div></div>
+        <div class="group"><h3>Governance</h3><div class="row" id="gGov"></div><div class="gwhy" id="wGov"></div></div>
+        <div class="group"><h3>Markets</h3><div class="row" id="gMkt"></div><div class="gwhy" id="wMkt"></div></div>
+        <div class="group"><h3>Courts</h3><div class="row" id="gCourt"></div><div class="gwhy" id="wCourt"></div></div>
+        <div id="why" class="muted" style="font-size:12px;margin-top:6px" aria-live="polite"></div>
         <div id="hint" class="hint"></div>
-        <div id="note" class="hint" style="color:var(--bad)"></div>
+        <div id="note" class="hint" style="color:var(--bad)" aria-live="polite"></div>
       </section>
 
       <section class="card">
@@ -191,6 +206,9 @@
   <p class="foot">Illustrative simulation. Mechanisms follow the project's game explainer, which cites the Society Protocol whitepaper. Check wording against the whitepaper before publishing.</p>
 </div>
 
+<div id="sr" class="sr-only" aria-live="polite"></div>
+<div id="dock" class="dock"><span id="dockName">No citizen selected</span><button id="dockBtn" class="primary small">Open actions</button></div>
+
 <div id="intro" class="overlay hidden">
   <div class="modal">
     <h3>How to play</h3>
@@ -232,6 +250,7 @@ const canvas = $("world"), ctx = canvas.getContext("2d");
 const CH = { standing: $("chStanding"), market: $("chMarket"), flows: $("chFlows") };
 
 let S, fx = [], undoStack = [], auto = true, motion = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+let autoPauseUntil = 0, lastAutoLabel = "";
 let soundOn = false, audio = null, cbMode = false, uiFilter = "all", dirty = false, autoTicks = 0, autoOpenedRound = -1, viewIdx = null;
 const STARS = Array.from({ length: 50 }, () => [Math.random() * W, Math.random() * 280]);
 
@@ -447,7 +466,7 @@ function user(fn) {
   const before = structuredClone(S);
   const r = fn();
   if (r) S.note = r;
-  else { undoStack.push(before); if (undoStack.length > 80) undoStack.shift(); S.note = ""; }
+  else { undoStack.push(before); if (undoStack.length > 80) undoStack.shift(); S.note = ""; autoPauseUntil = performance.now() + 8000; }
   refresh();
 }
 function undo() {
@@ -497,6 +516,7 @@ function planFor(p) {
   return null;
 }
 function autoTick() {
+  if (performance.now() < autoPauseUntil) return;
   autoTicks++;
   if (autoTicks % 3 === 0) { if (!viewing()) nextRound(); dirty = true; return; }
   const ids = S.people.filter(p => p.identity && !PLANS.has(p.id));
@@ -516,8 +536,13 @@ let autoTimer = null;
 function startAuto() {
   clearInterval(autoTimer);
   if (auto) autoTimer = setInterval(autoTick, 2200);
-  $("auto").textContent = "Let them be: " + (auto ? "on" : "off");
   $("auto").classList.toggle("on", auto);
+  syncAutoLabel();
+}
+function syncAutoLabel() {
+  const paused = auto && performance.now() < autoPauseUntil;
+  const lbl = "Let them be: " + (!auto ? "off" : paused ? "paused while you act" : "on");
+  if (lbl !== lastAutoLabel) { lastAutoLabel = lbl; $("auto").textContent = lbl; }
 }
 function runPlans() {
   S.people.forEach(p => {
@@ -665,42 +690,80 @@ const selectOpen = () => document.activeElement && document.activeElement.tagNam
 function renderSelected() {
   if (selectOpen()) return;
   const p = S.selected;
-  $("pick").innerHTML = `<option value="">Choose a citizen</option>` + S.people.map(q => `<option value="${q.id}" ${p === q ? "selected" : ""}>${q.name}${q.identity ? "" : " (no identity)"}</option>`).join("");
+  const pickEl = $("pick");
+  const sig = S.people.map(q => q.name + (q.identity ? "" : "*")).join("|") + "#" + (p ? p.id : "");
+  if (pickEl.dataset.sig !== sig) {
+    pickEl.innerHTML = `<option value="">Choose a citizen</option>` + S.people.map(q => `<option value="${q.id}" ${p === q ? "selected" : ""}>${q.name}${q.identity ? "" : " (no identity)"}</option>`).join("");
+    pickEl.dataset.sig = sig;
+  }
   $("hint").textContent = S.hint || "";
   $("why").textContent = p ? whyBlocked(p) : "";
   $("note").textContent = S.note || "";
+  $("dockName").textContent = p ? `${p.name} · ${zc(p.zone).label} · ${p.E} E` : "No citizen selected";
   if (!p) {
-    $("who").innerHTML = `<span class="muted">Click a citizen on the map, or pick one above.</span>`;
-    ["pins","goto","gEnergy","gId","gGov","gMkt","gCourt"].forEach(id => $(id).innerHTML = ""); return;
+    const waiting = S.people.filter(q => !q.identity);
+    $("who").innerHTML = `<span class="muted">Click a citizen on the map, or pick one above.</span>` +
+      (waiting.length ? `<br><span class="gold">Waiting for identities: ${waiting.map(q => q.name).join(", ")}. Pick one to start.</span>` : "");
+    ["pins","goto","gEnergy","gId","gGov","gMkt","gCourt","start"].forEach(id => $(id).innerHTML = "");
+    ["wEnergy","wId","wGov","wMkt","wCourt"].forEach(id => $(id).textContent = ""); return;
   }
   const gv = $("giftTo") ? $("giftTo").value : null, jv = $("judge") ? $("judge").value : null;
-  const profile = PROFILE[p.arch];
-  $("who").innerHTML = `<b style="color:${pcol(p)}">${p.name}</b> <span class="muted">· ${profile} · in ${zc(p.zone).label} · ${p.E} Energy${p.stake ? " · " + p.stake + " staked" : ""} · standing ${rep(p)}${p.fakes ? " · " + p.fakes + " fake" : ""}${p.identity ? "" : " · no identity yet"}</span>`;
-  $("pins").innerHTML = p.pins.length ? p.pins.map(x => `<span class="pin ${x.cls}">${x.text}</span>`).join("") : `<span class="pin">no record yet</span>`;
   const dis = viewing();
+  const willDecay = p.identity && !p.acted && p.idle + 1 >= 2 && p.E > 0 && !dis;
+  const decayNote = willDecay ? `<br><span class="gold">Idle: if nothing happens this round, ${Math.floor(p.E * CFG.decay)} Energy decays to the well.</span>` : "";
+  $("who").innerHTML = `<b style="color:${pcol(p)}">${p.name}</b> <span class="muted">· ${PROFILE[p.arch]} · in ${zc(p.zone).label} · ${p.E} Energy${p.stake ? " · " + p.stake + " staked" : ""} · standing ${rep(p)}${p.fakes ? " · " + p.fakes + " fake" : ""}${p.identity ? "" : " · no identity yet"}</span>${decayNote}`;
+  $("pins").innerHTML = p.pins.length ? p.pins.map(x => `<span class="pin ${x.cls}">${x.text}</span>`).join("") : `<span class="pin">no record yet</span>`;
+  renderStart(p);
   $("goto").innerHTML = ZKEYS.map(k => `<button class="small" data-z="${k}" ${p.zone === k || dis ? "disabled" : ""}>${zc(k).label}</button>`).join("");
   const others = S.people.filter(q => q !== p && q.identity);
   const judges = S.people.filter(q => q !== p && at(q, "court"));
   const openNotMine = S.cases.find(c => !c.reported && c.briber !== p && c.judge !== p);
-  const btn = (label, fn, why, id) => `<button class="small" ${id ? `data-id="${id}"` : ""} data-fn="${fn}" ${why || dis ? "disabled" : ""} title="${why || ""}">${label}</button>`;
-  $("gEnergy").innerHTML =
-    btn(`Contribute ${CFG.contrib}`, "contribute", cContribute(p)) +
-    btn(`Claim ${CFG.claim}`, "claim", cClaim(p)) +
-    `<select id="giftTo" style="padding:4px 8px" ${dis ? "disabled" : ""}>${others.map(q => `<option value="${q.id}">${q.name}</option>`).join("")}</select>` +
-    btn(`Send ${CFG.gift}`, "gift", cGift(p, S.people[+($("giftTo") ? $("giftTo").value : others[0] ? others[0].id : -1)] || others[0]));
-  $("gId").innerHTML = btn(`Create identity (${CFG.idCost})`, "create", cCreate(p)) + btn(`Fake account (${CFG.fake})`, "fake", cFake(p));
-  $("gGov").innerHTML =
-    btn("Open well vote", "openWell", cOpenVote(p)) + btn("Open value vote", "openVf", cOpenVote(p)) +
-    btn("Vote yes", "yes", cVote(p)) + btn("Vote no", "no", cVote(p)) + btn("Close vote", "close", cClose(p));
-  $("gMkt").innerHTML = btn(`Bet yes (${CFG.bet})`, "betYes", cBet(p)) + btn(`Bet no (${CFG.bet})`, "betNo", cBet(p));
-  $("gCourt").innerHTML =
-    `<select id="judge" style="padding:4px 8px" ${dis ? "disabled" : ""}>${judges.length ? judges.map(j => `<option value="${j.id}">${j.name}</option>`).join("") : `<option value="">nobody in Court</option>`}</select>` +
-    btn(`Offer bribe (${CFG.bribe})`, "bribe", cBribe(p, judges[0])) +
-    btn("Report bribe", "report", cReport(p, openNotMine)) +
-    btn("Rule now", "rule", at(p, "court") && S.cases.length ? null : "Go to the Court, with a case open.");
+  const recipient = S.people[+(gv !== null && gv !== "" ? gv : (others[0] ? others[0].id : -1))] || others[0];
+  const btn = (label, fn, why) => `<button class="small" data-fn="${fn}" ${why || dis ? "disabled" : ""} title="${why || ""}">${label}</button>`;
+  const group = (id, wid, items) => {
+    $(id).innerHTML = items.map(i => btn(i[0], i[1], i[2])).join("") + (i_extra[id] || "");
+    const reasons = items.map(i => i[2] || (dis ? "Viewing an earlier round." : null));
+    $(wid).textContent = reasons.every(Boolean) ? "Blocked: " + reasons[0] : "";
+  };
+  const i_extra = {
+    gEnergy: `<select id="giftTo" style="padding:4px 8px" ${dis ? "disabled" : ""}>${others.map(q => `<option value="${q.id}">${q.name}</option>`).join("")}</select>`,
+    gCourt: `<select id="judge" style="padding:4px 8px" ${dis ? "disabled" : ""}>${judges.length ? judges.map(j => `<option value="${j.id}">${j.name}</option>`).join("") : `<option value="">nobody in Court</option>`}</select>`
+  };
+  group("gEnergy", "wEnergy", [
+    [`Contribute ${CFG.contrib}`, "contribute", cContribute(p)],
+    [`Claim ${CFG.claim}`, "claim", cClaim(p)],
+    [`Send ${CFG.gift}`, "gift", cGift(p, recipient)]
+  ]);
+  group("gId", "wId", [
+    [`Create identity (${CFG.idCost})`, "create", cCreate(p)],
+    [`Fake account (${CFG.fake})`, "fake", cFake(p)]
+  ]);
+  group("gGov", "wGov", [
+    ["Open well vote", "openWell", cOpenVote(p)], ["Open value vote", "openVf", cOpenVote(p)],
+    ["Vote yes", "yes", cVote(p)], ["Vote no", "no", cVote(p)], ["Close vote", "close", cClose(p)]
+  ]);
+  group("gMkt", "wMkt", [
+    [`Bet yes (${CFG.bet})`, "betYes", cBet(p)], [`Bet no (${CFG.bet})`, "betNo", cBet(p)]
+  ]);
+  group("gCourt", "wCourt", [
+    [`Offer bribe (${CFG.bribe})`, "bribe", cBribe(p, judges[0])],
+    ["Report bribe", "report", cReport(p, openNotMine)],
+    ["Rule now", "rule", at(p, "court") && S.cases.length ? null : "Go to the Court, with a case open."]
+  ]);
   restoreSelect("giftTo", gv); restoreSelect("judge", jv);
   document.querySelectorAll("[data-fn]").forEach(b => b.onclick = () => act(b.dataset.fn));
   document.querySelectorAll("#goto [data-z]").forEach(b => b.onclick = () => user(() => { moveTo(p, b.dataset.z); return null; }));
+}
+function renderStart(p) {
+  const el = $("start");
+  if (p.identity) { el.innerHTML = ""; return; }
+  const atR = at(p, "registry"), canPay = p.E >= CFG.idCost;
+  el.innerHTML = `<div class="start-card"><b>Get started</b>
+    <div class="step ${atR ? "done" : ""}">1. Go to the Registry ${atR ? "✓" : `<button class="small" data-go="registry">Go</button>`}</div>
+    <div class="step">2. Create an identity for ${CFG.idCost} Energy ${atR && canPay ? `<button class="small" data-fn="create">Create</button>` : (atR ? `<span class="bad">needs ${CFG.idCost} Energy</span>` : "")}</div>
+    <div class="step">3. Then contribute, trade, vote or bet.</div></div>`;
+  el.querySelectorAll("[data-go]").forEach(b => b.onclick = () => user(() => { moveTo(p, "registry"); return null; }));
+  el.querySelectorAll("[data-fn]").forEach(b => b.onclick = () => act(b.dataset.fn));
 }
 function restoreSelect(id, v) {
   const el = $(id); if (!el || v === null) return;
@@ -725,6 +788,7 @@ function act(name) {
 }
 function renderStats() {
   const src = viewing() ? S.snaps[viewIdx] : null;
+  $("sr").textContent = "Town: " + S.people.map(q => `${q.name} in ${zc(q.zone).label} with ${q.E} Energy${q.identity ? "" : ", no identity"}`).join("; ") + ". Vote: " + (S.vote ? "open" : "none") + ".";
   const s = supply(), ok = s === S.total;
   const circ = S.people.reduce((t, p) => t + p.E, 0), staked = S.people.reduce((t, p) => t + p.stake, 0);
   const yesEsc = S.bets.filter(b => b.side === "yes").reduce((t, b) => t + b.amt, 0);
@@ -790,7 +854,8 @@ canvas.addEventListener("click", e => {
     }
   }
 });
-function focusPanel() { if (window.innerWidth < 900) document.querySelector("aside").scrollIntoView({ behavior: "smooth", block: "start" }); }
+function focusPanel(force) { if (force || window.innerWidth < 900) document.querySelector("aside").scrollIntoView({ behavior: "smooth", block: "start" }); }
+$("dockBtn").onclick = () => focusPanel(true);
 function cycle(dir) {
   const list = S.people; const i = S.selected ? list.indexOf(S.selected) : -1;
   S.selected = list[(i + dir + list.length) % list.length]; refresh();
@@ -869,6 +934,7 @@ renderCards(); refresh(); startAuto();
 let lastSig = "";
 (function frame() {
   runPlans();
+  syncAutoLabel();
   draw();
   $("scrub").max = S.snaps.length - 1;
   if (viewIdx === null) $("scrub").value = S.snaps.length - 1;
