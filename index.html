@@ -26,7 +26,8 @@
   .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px; }
   button, select, input[type=text] { background:#161b30; color:var(--fg); border:1px solid var(--line); border-radius:999px; padding:6px 12px; font:inherit; font-size:13px; cursor:pointer; transition:transform .1s, border-color .15s; }
   button:hover:not(:disabled) { border-color:var(--ok); transform:translateY(-1px); }
-  button:disabled { opacity:.35; cursor:not-allowed; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  button:focus-visible, select:focus-visible { outline:2px solid var(--ok); outline-offset:2px; }
   button.on { background:linear-gradient(90deg,#14b8a6,#6366f1); border-color:transparent; font-weight:600; }
   button.primary { background:linear-gradient(90deg,#14b8a6,#6366f1); border-color:transparent; font-weight:600; }
   button.small { padding:4px 9px; font-size:12px; }
@@ -80,7 +81,7 @@
   <main class="grid">
     <section class="card">
       <h2>The town</h2>
-      <canvas id="world" width="1000" height="520"></canvas>
+      <canvas id="world" width="1000" height="520" role="img" aria-label="Town map. Choose a citizen in the Your citizen panel, or click one here. Click a place to move them."></canvas>
       <div class="row">
         <span class="muted" style="font-size:12px">Timeline</span>
         <input id="scrub" type="range" min="0" max="0" value="0" style="flex:1">
@@ -101,6 +102,7 @@
         <div class="group"><h3>Governance</h3><div class="row" id="gGov"></div></div>
         <div class="group"><h3>Markets</h3><div class="row" id="gMkt"></div></div>
         <div class="group"><h3>Courts</h3><div class="row" id="gCourt"></div></div>
+        <div id="why" class="muted" style="font-size:12px;margin-top:6px"></div>
         <div id="hint" class="hint"></div>
         <div id="note" class="hint" style="color:var(--bad)"></div>
       </section>
@@ -290,7 +292,7 @@ function cCreate(p) { return p.identity ? "Already has an identity." : !at(p,"re
 function cContribute(p) { return gate(p) || (!at(p,"well") ? "Go to the Well." : p.E < CFG.contrib ? `Needs ${CFG.contrib} Energy.` : null); }
 function cClaim(p) { return gate(p) || (!at(p,"well") ? "Go to the Well." : S.pool < CFG.claim ? `Well has under ${CFG.claim}.` : null); }
 function cFake(p) { return gate(p) || (!at(p,"registry") ? "Go to the Registry." : p.E < CFG.fake ? `Needs ${CFG.fake} Energy.` : p.fakes >= CFG.maxFakes ? `Max ${CFG.maxFakes} fake accounts.` : null); }
-function cGift(p, q) { return gate(p) || (!q ? "Pick someone to pay." : q === p ? "Pick someone else." : gate(q) || (p.E < CFG.gift ? `Needs ${CFG.gift} Energy.` : null)); }
+function cGift(p, q) { return gate(p) || (!q ? "Pick someone to pay." : q === p ? "Pick someone else." : !q.identity ? `${q.name} needs an identity before receiving Energy.` : p.E < CFG.gift ? `Needs ${CFG.gift} Energy.` : null); }
 function cOpenVote(p) { return gate(p) || (!at(p,"council") ? "Go to the Council." : S.vote ? "A vote is already open." : null); }
 function cVote(p) { return gate(p) || (!at(p,"council") ? "Go to the Council." : !S.vote ? "No vote is open." : p.voted ? "Already voted." : null); }
 function cClose(p) { return gate(p) || (!at(p,"council") ? "Go to the Council." : !S.vote ? "No vote is open." : null); }
@@ -422,6 +424,7 @@ function nextRound() {
   S.round++;
   let decayed = 0;
   S.people.forEach(p => {
+    if (!p.identity) { p.acted = false; return; }
     if (p.acted) p.idle = 0;
     else {
       p.idle++;
@@ -658,15 +661,19 @@ function drawFlows() {
 
 /* ================= panels ================= */
 const viewing = () => viewIdx !== null;
+const selectOpen = () => document.activeElement && document.activeElement.tagName === "SELECT";
 function renderSelected() {
+  if (selectOpen()) return;
   const p = S.selected;
   $("pick").innerHTML = `<option value="">Choose a citizen</option>` + S.people.map(q => `<option value="${q.id}" ${p === q ? "selected" : ""}>${q.name}${q.identity ? "" : " (no identity)"}</option>`).join("");
   $("hint").textContent = S.hint || "";
+  $("why").textContent = p ? whyBlocked(p) : "";
   $("note").textContent = S.note || "";
   if (!p) {
     $("who").innerHTML = `<span class="muted">Click a citizen on the map, or pick one above.</span>`;
     ["pins","goto","gEnergy","gId","gGov","gMkt","gCourt"].forEach(id => $(id).innerHTML = ""); return;
   }
+  const gv = $("giftTo") ? $("giftTo").value : null, jv = $("judge") ? $("judge").value : null;
   const profile = PROFILE[p.arch];
   $("who").innerHTML = `<b style="color:${pcol(p)}">${p.name}</b> <span class="muted">· ${profile} · in ${zc(p.zone).label} · ${p.E} Energy${p.stake ? " · " + p.stake + " staked" : ""} · standing ${rep(p)}${p.fakes ? " · " + p.fakes + " fake" : ""}${p.identity ? "" : " · no identity yet"}</span>`;
   $("pins").innerHTML = p.pins.length ? p.pins.map(x => `<span class="pin ${x.cls}">${x.text}</span>`).join("") : `<span class="pin">no record yet</span>`;
@@ -691,8 +698,18 @@ function renderSelected() {
     btn(`Offer bribe (${CFG.bribe})`, "bribe", cBribe(p, judges[0])) +
     btn("Report bribe", "report", cReport(p, openNotMine)) +
     btn("Rule now", "rule", at(p, "court") && S.cases.length ? null : "Go to the Court, with a case open.");
+  restoreSelect("giftTo", gv); restoreSelect("judge", jv);
   document.querySelectorAll("[data-fn]").forEach(b => b.onclick = () => act(b.dataset.fn));
   document.querySelectorAll("#goto [data-z]").forEach(b => b.onclick = () => user(() => { moveTo(p, b.dataset.z); return null; }));
+}
+function restoreSelect(id, v) {
+  const el = $(id); if (!el || v === null) return;
+  if ([...el.options].some(o => o.value === v)) el.value = v;
+}
+function whyBlocked(p) {
+  if (viewing()) return "You are viewing an earlier round. Click Live to act.";
+  if (!p.identity) return `${p.name} has no identity yet. Go to the Registry and click Create identity.`;
+  return "";
 }
 function act(name) {
   const p = S.selected; if (!p) return;
@@ -756,7 +773,7 @@ function renderSliders() {
   });
 }
 function refresh() {
-  renderCards(); renderStats(); renderSelected(); renderLog(); renderCharts(); renderSliders(); dirty = false;
+  renderStats(); renderSelected(); renderLog(); renderCharts(); renderSliders(); dirty = false;
 }
 
 /* ================= canvas, keyboard, controls ================= */
@@ -764,7 +781,7 @@ canvas.addEventListener("click", e => {
   const r = canvas.getBoundingClientRect();
   const lx = (e.clientX - r.left) * W / r.width, ly = (e.clientY - r.top) * H / r.height;
   const hit = S.people.find(p => Math.hypot(p.x - lx, p.y - 14 - ly) < 22);
-  if (hit) { S.selected = hit; S.note = ""; refresh(); return; }
+  if (hit) { S.selected = hit; S.note = ""; refresh(); focusPanel(); return; }
   for (const k of ZKEYS) {
     const z = zc(k);
     if (Math.abs(lx - z.x) < 90 && ly > z.y - 10 && ly < z.y + 90) {
@@ -773,6 +790,7 @@ canvas.addEventListener("click", e => {
     }
   }
 });
+function focusPanel() { if (window.innerWidth < 900) document.querySelector("aside").scrollIntoView({ behavior: "smooth", block: "start" }); }
 function cycle(dir) {
   const list = S.people; const i = S.selected ? list.indexOf(S.selected) : -1;
   S.selected = list[(i + dir + list.length) % list.length]; refresh();
@@ -847,7 +865,7 @@ event("start", "Start", "Ten people, eight with identities. Total supply is fixe
 let seenIntro = false; try { seenIntro = localStorage.getItem("sp_intro_v2") === "1"; } catch (e) {}
 if (!seenIntro) $("intro").classList.remove("hidden");
 $("scrub").max = 0;
-refresh(); startAuto();
+renderCards(); refresh(); startAuto();
 let lastSig = "";
 (function frame() {
   runPlans();
@@ -855,7 +873,8 @@ let lastSig = "";
   $("scrub").max = S.snaps.length - 1;
   if (viewIdx === null) $("scrub").value = S.snaps.length - 1;
   const sig = S.people.map(p => (at(p, p.zone) ? "1" : "0") + p.zone).join("") + (S.selected ? S.selected.id : "-");
-  if (dirty || sig !== lastSig) { lastSig = sig; dirty = false; refresh(); }
+  if (sig !== lastSig) { lastSig = sig; dirty = false; refresh(); }
+  else if (dirty) { dirty = false; renderStats(); renderLog(); renderCharts(); renderSelected(); }
   requestAnimationFrame(frame);
 })();
 </script>
