@@ -4,96 +4,107 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Society Protocol: Interactive Simulation</title>
+<meta name="description" content="An illustrative simulation of Society Protocol's mechanisms: Energy, identity, governance, courts and markets.">
 <style>
-  :root { --bg:#090b14; --card:rgba(20,24,40,.82); --line:#2b3150; --fg:#eef0f7; --muted:#9aa3c7; --ok:#5eead4; --gold:#fcd34d; --bad:#fb7185; --violet:#c4b5fd; --blue:#7dd3fc; }
+  :root { --bg:#090b14; --card:rgba(20,24,40,.85); --line:#2b3150; --fg:#eef0f7; --muted:#9aa3c7; --ok:#5eead4; --gold:#fcd34d; --bad:#fb7185; --violet:#c4b5fd; --blue:#7dd3fc; --accent:#6366f1; }
   * { box-sizing:border-box; }
-  body { margin:0; color:var(--fg); font:14px/1.5 "Inter", system-ui, sans-serif; padding:18px;
+  body { margin:0; color:var(--fg); font:14px/1.5 "Inter", system-ui, sans-serif; padding:16px;
     background: radial-gradient(1200px 600px at 10% -10%, #2a1b5e55, transparent 60%), radial-gradient(900px 500px at 110% 10%, #0e4d5a55, transparent 60%), var(--bg); min-height:100vh; }
-  .hero { max-width:1240px; margin:0 auto 14px; display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; }
-  h1 { font-size:24px; margin:0; font-weight:700; background:linear-gradient(90deg,#5eead4,#7dd3fc,#c4b5fd,#fcd34d); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .sub { color:var(--muted); margin:4px 0 0; font-size:13px; max-width:620px; }
+  h1 { font-size:22px; margin:0; font-weight:700; background:linear-gradient(90deg,#5eead4,#7dd3fc,#c4b5fd,#fcd34d); -webkit-background-clip:text; background-clip:text; color:transparent; }
   h2 { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:0 0 8px; font-weight:700; }
-  .grid { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:14px; max-width:1240px; margin:0 auto; }
-  @media (max-width:900px){ .grid { grid-template-columns:1fr; } }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; min-width:0; box-shadow:0 10px 30px #00000040; backdrop-filter: blur(6px); }
+  h3 { font-size:12px; color:var(--muted); margin:10px 0 4px; font-weight:600; }
+  .muted { color:var(--muted); } .ok { color:var(--ok); } .bad { color:var(--bad); } .gold { color:var(--gold); }
+  .wrap { max-width:1240px; margin:0 auto; }
+  header.top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+  .toolbar { display:flex; gap:6px; flex-wrap:wrap; }
+  .grid { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:14px; }
+  @media (max-width:900px){ .grid { grid-template-columns:1fr; } h1 { font-size:19px; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; min-width:0; box-shadow:0 10px 30px #00000040; }
   .col { display:flex; flex-direction:column; gap:14px; min-width:0; }
   .full { grid-column:1 / -1; }
-  .maphead { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
   canvas { width:100%; height:auto; display:block; border-radius:10px; }
   .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px; }
-  .label { color:var(--muted); font-size:12px; margin-right:2px; }
-  button, select { background:#161b30; color:var(--fg); border:1px solid var(--line); border-radius:999px; padding:6px 12px; font:inherit; font-size:13px; cursor:pointer; transition:transform .1s, border-color .15s, background .15s; }
+  button, select, input[type=text] { background:#161b30; color:var(--fg); border:1px solid var(--line); border-radius:999px; padding:6px 12px; font:inherit; font-size:13px; cursor:pointer; transition:transform .1s, border-color .15s; }
   button:hover:not(:disabled) { border-color:var(--ok); transform:translateY(-1px); }
-  button:disabled { opacity:.35; cursor:default; }
+  button:disabled { opacity:.35; cursor:not-allowed; }
+  button.on { background:linear-gradient(90deg,#14b8a6,#6366f1); border-color:transparent; font-weight:600; }
   button.primary { background:linear-gradient(90deg,#14b8a6,#6366f1); border-color:transparent; font-weight:600; }
-  button.scen { border-color:#4c3f8a; color:#ddd6fe; }
-  button.ghost { background:transparent; }
-  select { background:#161b30; }
-  .pill { font-size:12px; padding:3px 10px; border-radius:999px; background:#2b1f4f; color:#ddd6fe; border:1px solid #4c3f8a; }
+  button.small { padding:4px 9px; font-size:12px; }
+  .tabs button.active { border-color:var(--ok); color:var(--ok); }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px; }
+  .act { border:1px solid var(--line); border-radius:12px; padding:9px 10px; background:#121629; cursor:pointer; text-align:left; border-radius:12px; font:inherit; color:var(--fg); border-radius:12px; }
+  .act b { display:block; font-size:13px; } .act span { color:var(--muted); font-size:12px; }
+  .act:hover { border-color:var(--ok); }
   .kv { display:grid; grid-template-columns:1fr auto; gap:4px 12px; font-size:13px; }
   .kv span:nth-child(odd) { color:var(--muted); }
-  .ok { color:var(--ok); } .bad { color:var(--bad); } .muted { color:var(--muted); }
   .pins { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; }
   .pin { border-radius:999px; padding:1px 8px; font-size:12px; background:#1d2440; color:var(--muted); }
   .pin.good { color:var(--ok); background:#0f3a3a; } .pin.bad { color:var(--bad); background:#3a1624; }
-  .note { font-size:12px; color:var(--gold); min-height:18px; margin-top:8px; }
-  .log { list-style:none; margin:0; padding:0; max-height:260px; overflow:auto; }
+  .group { border-top:1px solid var(--line); padding-top:8px; margin-top:8px; }
+  .hint { font-size:12px; color:var(--gold); min-height:18px; margin-top:6px; }
+  .banner { font-size:12px; padding:6px 10px; border-radius:8px; background:#2b1f4f; color:#ddd6fe; margin-top:8px; display:none; }
+  .banner.on { display:block; }
+  .log { list-style:none; margin:0; padding:0; max-height:300px; overflow:auto; }
   .log li { padding:6px 0; border-bottom:1px solid var(--line); font-size:13px; }
-  .tag { display:inline-block; min-width:140px; color:var(--muted); font-size:11px; letter-spacing:.04em; text-transform:uppercase; }
-  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
-  .chip { padding:3px 10px; font-size:12px; }
-  .legend { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px 16px; font-size:13px; }
-  .legend b { font-weight:700; }
+  .tag { display:inline-block; min-width:150px; color:var(--muted); font-size:11px; letter-spacing:.04em; text-transform:uppercase; }
+  .r { color:var(--muted); font-size:11px; margin-right:6px; }
+  .legend { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:8px 16px; font-size:13px; }
+  .legend a { color:var(--blue); }
+  details summary { cursor:pointer; color:var(--muted); font-size:12px; letter-spacing:.08em; text-transform:uppercase; font-weight:700; }
+  .slider { display:grid; grid-template-columns:1fr 60px; gap:4px 10px; align-items:center; font-size:13px; margin-top:8px; }
+  .slider input { width:100%; }
+  .foot { color:var(--muted); font-size:11px; max-width:1240px; margin:14px auto 0; }
   .overlay { position:fixed; inset:0; background:#05070fcc; display:flex; align-items:center; justify-content:center; padding:18px; z-index:10; }
   .overlay.hidden { display:none; }
-  .modal { background:#131830; border:1px solid #4c3f8a; border-radius:16px; padding:22px; max-width:520px; width:100%; box-shadow:0 20px 60px #000a; }
-  .modal h3 { margin:0 0 8px; font-size:20px; background:linear-gradient(90deg,#5eead4,#c4b5fd); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .modal { background:#131830; border:1px solid #4c3f8a; border-radius:16px; padding:22px; max-width:520px; width:100%; }
+  .modal h3 { color:var(--fg); font-size:18px; margin:0 0 8px; }
   .modal p { margin:0 0 10px; color:#d8dcef; }
-  .dots { display:flex; gap:6px; margin-top:12px; }
-  .dot { width:9px; height:9px; border-radius:50%; background:#2b3150; }
-  .dot.on { background:var(--ok); }
-  .foot { color:var(--muted); font-size:11px; max-width:1240px; margin:14px auto 0; }
 </style>
 </head>
 <body>
-  <header class="hero">
+<div class="wrap">
+  <header class="top">
     <div>
-      <h1>Eight citizens, one shared record</h1>
-      <p class="sub">A living town where every Energy move is recorded. Pick a scenario, or move citizens yourself. Each outcome names the mechanism behind it.</p>
+      <h1>Eight citizens, two newcomers, one shared record</h1>
+      <div class="muted" style="font-size:13px">Free play. Try anything, in any order. Citizens can act on their own, or you can act for them.</div>
     </div>
-    <button id="introBtn" class="ghost">How it works</button>
+    <div class="toolbar">
+      <button id="auto" class="on">Let them be: on</button>
+      <button id="round">Next round</button>
+      <button id="undo" title="Undo your last action (Z)">Undo</button>
+      <button id="reset">Reset</button>
+      <button id="help">Help</button>
+    </div>
   </header>
 
   <main class="grid">
     <section class="card">
-      <div class="maphead"><h2>The town</h2><span id="phase" class="pill"></span></div>
+      <h2>The town</h2>
       <canvas id="world" width="1000" height="520"></canvas>
-      <div class="row"><span class="label">Scenarios</span>
-        <button class="scen" data-p="bribe">Bribe attempt</button>
-        <button class="scen" data-p="free">Free-rider</button>
-        <button class="scen" data-p="fake">Fake accounts</button>
-        <button class="scen" data-p="vote">Full vote</button>
-      </div>
       <div class="row">
-        <button id="round" class="primary">Next round</button>
-        <button id="reset">Reset</button>
-        <span id="roundInfo" class="muted" style="margin-left:auto"></span>
+        <span class="muted" style="font-size:12px">Timeline</span>
+        <input id="scrub" type="range" min="0" max="0" value="0" style="flex:1">
+        <button id="live" class="small">Live</button>
       </div>
+      <div id="banner" class="banner"></div>
     </section>
 
     <aside class="col">
       <section class="card">
-        <h2>Selected citizen</h2>
-        <div id="who" class="muted">Click a citizen on the map, or pick one below.</div>
-        <div class="row"><select id="pick"></select></div>
+        <h2>Your citizen</h2>
+        <div class="row" style="margin-top:0"><select id="pick" style="flex:1"></select></div>
+        <div id="who" class="muted" style="margin-top:8px">Click a citizen on the map, or pick one above.</div>
         <div id="pins" class="pins"></div>
-        <h2 style="margin-top:12px">Go to</h2>
-        <div class="row" id="goto"></div>
-        <h2 style="margin-top:12px">Act here</h2>
-        <div class="row" id="acts"></div>
-        <div class="row" id="bribeRow"></div>
-        <div id="note" class="note"></div>
+        <div class="group"><h3>Go to</h3><div class="row" id="goto"></div></div>
+        <div class="group"><h3>Energy</h3><div class="row" id="gEnergy"></div></div>
+        <div class="group"><h3>Identity</h3><div class="row" id="gId"></div></div>
+        <div class="group"><h3>Governance</h3><div class="row" id="gGov"></div></div>
+        <div class="group"><h3>Markets</h3><div class="row" id="gMkt"></div></div>
+        <div class="group"><h3>Courts</h3><div class="row" id="gCourt"></div></div>
+        <div id="hint" class="hint"></div>
+        <div id="note" class="hint" style="color:var(--bad)"></div>
       </section>
+
       <section class="card">
         <h2>Community</h2>
         <div class="kv" id="stats"></div>
@@ -101,207 +112,293 @@
     </aside>
 
     <section class="card full">
-      <h2>Standing over time</h2>
-      <canvas id="chart" width="600" height="180"></canvas>
-      <div id="legend" class="chips"></div>
+      <h2>Things to try · in any order</h2>
+      <div class="cards" id="cards"></div>
     </section>
 
     <section class="card full">
-      <h2>Timeline · each outcome names its mechanism</h2>
+      <div class="row" style="margin:0 0 8px;justify-content:space-between">
+        <h2 style="margin:0">Charts</h2>
+        <div class="row tabs" style="margin:0">
+          <button class="small active" data-tab="standing">Standing</button>
+          <button class="small" data-tab="market">Market</button>
+          <button class="small" data-tab="flows">Energy flows</button>
+        </div>
+      </div>
+      <canvas id="chStanding" width="600" height="180"></canvas>
+      <canvas id="chMarket" width="600" height="140" style="display:none"></canvas>
+      <canvas id="chFlows" width="600" height="200" style="display:none"></canvas>
+    </section>
+
+    <section class="card full">
+      <div class="row" style="margin:0 0 8px;justify-content:space-between">
+        <h2 style="margin:0">Timeline</h2>
+        <div class="row" style="margin:0" id="filters"></div>
+        <div class="row" style="margin:0">
+          <button id="csv" class="small">Export CSV</button>
+          <button id="png" class="small">Save town as PNG</button>
+          <button id="share" class="small">Copy snapshot link</button>
+        </div>
+      </div>
       <ul class="log" id="log"></ul>
+    </section>
+
+    <section class="card full">
+      <details>
+        <summary>Rules and sandbox</summary>
+        <p class="muted" style="font-size:12px;margin:8px 0 0">Change a rule and see what happens. Each change is logged on the timeline.</p>
+        <div id="sliders"></div>
+        <div class="row"><button id="resetRules" class="small">Reset rules</button></div>
+      </details>
+    </section>
+
+    <section class="card full">
+      <h2>Display</h2>
+      <div class="row" style="margin-top:0">
+        <button id="sound" class="small">Sound: off</button>
+        <button id="cb" class="small">Colour-blind palette: off</button>
+        <button id="motion" class="small">Motion: on</button>
+      </div>
     </section>
 
     <section class="card full">
       <h2>The mechanisms</h2>
       <div class="legend">
-        <div><b style="color:var(--ok)">Energy costs.</b> Identities, fake accounts, bribes and bets all cost Energy.</div>
-        <div><b style="color:var(--ok)">Fixed supply.</b> Total Energy never changes. The check in Community should always read balanced.</div>
-        <div><b style="color:var(--ok)">Decay.</b> Idle Energy shrinks by 5% after two idle rounds and returns to the well.</div>
-        <div><b style="color:var(--ok)">Identity and history.</b> Each record is kept. Fake accounts have no history and no vote weight.</div>
-        <div><b style="color:var(--gold)">Governance.</b> Votes weigh by standing. The well funds a new well only when the vote passes.</div>
-        <div><b style="color:var(--gold)">Value function.</b> The community's rules decide what gets rewarded, shown here as the vote outcome.</div>
-        <div><b style="color:var(--bad)">Courts and stakes.</b> A judge locks 40 Energy. A reported bribe costs the judge that stake.</div>
+        <div><b class="ok">Energy costs.</b> Identities, fake accounts, bribes and bets all cost Energy. <a href="https://societyprotocol.io/whitepaper/" target="_blank" rel="noopener">Whitepaper</a></div>
+        <div><b class="ok">Fixed supply.</b> Total Energy never changes. The check in Community should always read balanced.</div>
+        <div><b class="ok">Decay.</b> Idle Energy shrinks after two idle rounds and returns to the well.</div>
+        <div><b class="ok">Identity and history.</b> Each record is kept. Fake accounts have no history and no vote weight.</div>
+        <div><b class="gold">Governance.</b> Votes weigh by standing. The well funds a new well only when the vote passes.</div>
+        <div><b class="gold">Value function.</b> Communities write what they value into rules. Here, a vote changes how much a contribution counts toward standing.</div>
+        <div><b class="bad">Courts and stakes.</b> A judge locks Energy as a stake. A reported bribe costs the judge that stake.</div>
         <div><b style="color:var(--violet)">Prediction market.</b> Bets are escrowed. Winners split the pot, so a wrong bet loses its Energy.</div>
+      </div>
+    </section>
+
+    <section class="card full">
+      <h2>What this does not claim</h2>
+      <div class="legend">
+        <div>It is not finished. The project describes itself as early and being designed in the open.</div>
+        <div>It is not a character filter. It does not judge who is good or bad.</div>
+        <div>It is not a guarantee. Nothing here proves the real protocol behaves this way.</div>
+        <div>The numbers are invented, and this is not the protocol's code.</div>
       </div>
     </section>
   </main>
 
-  <p class="foot">Invented numbers for demonstration. Mechanisms follow the project's game explainer, which cites the Society Protocol whitepaper. Check wording against the whitepaper before publishing.</p>
+  <p class="foot">Illustrative simulation. Mechanisms follow the project's game explainer, which cites the Society Protocol whitepaper. Check wording against the whitepaper before publishing.</p>
+</div>
 
-  <div id="intro" class="overlay hidden">
-    <div class="modal">
-      <div id="introBody"></div>
-      <div class="dots" id="dots"></div>
-      <div class="row" style="justify-content:flex-end">
-        <button id="introSkip" class="ghost">Skip</button>
-        <button id="introBack">Back</button>
-        <button id="introNext" class="primary">Next</button>
-      </div>
-    </div>
+<div id="intro" class="overlay hidden">
+  <div class="modal">
+    <h3>How to play</h3>
+    <p>There's no required order. Pick a card under "Things to try", or click a citizen and act. Citizens also act on their own unless you pause them with "Let them be".</p>
+    <p>Every outcome is tagged with the mechanism behind it. Undo (Z) reverts your last action. Keyboard: arrows select citizens, 1 to 5 move the selected one, N is the next round, Space toggles autonomy.</p>
+    <div class="row" style="justify-content:flex-end"><button id="introClose" class="primary">Start</button></div>
   </div>
+</div>
 
 <script>
 /* ================= setup ================= */
-const W = 1000, H = 520, START = 100, TOTAL = 8 * START;
+const W = 1000, H = 520, START = 100;
 const ZONES = {
-  registry: { x: 170, y: 190, label: "Registry", c: "#5eead4" },
-  council:  { x: 500, y: 190, label: "Council",  c: "#fcd34d" },
-  court:    { x: 830, y: 190, label: "Court",    c: "#fb7185" },
-  market:   { x: 335, y: 395, label: "Market",   c: "#c4b5fd" },
-  well:     { x: 665, y: 395, label: "Well",     c: "#7dd3fc" }
+  registry: { x: 170, y: 190, label: "Registry", c: "#5eead4", cb: "#56B4E9" },
+  council:  { x: 500, y: 190, label: "Council",  c: "#fcd34d", cb: "#E69F00" },
+  court:    { x: 830, y: 190, label: "Court",    c: "#fb7185", cb: "#D55E00" },
+  market:   { x: 335, y: 395, label: "Market",   c: "#c4b5fd", cb: "#CC79A7" },
+  well:     { x: 665, y: 395, label: "Well",     c: "#7dd3fc", cb: "#009E73" }
 };
 const ZKEYS = Object.keys(ZONES);
-const NAMES = ["Ana","Ben","Cara","Dev","Eve","Femi","Gus","Hana"];
-const COLORS = ["#5eead4","#fbbf24","#60a5fa","#f87171","#c084fc","#fde047","#34d399","#f472b6"];
+const NAMES = ["Ana","Ben","Cara","Dev","Eve","Femi","Gus","Hana","Ivy","Jamal"];
+const ARCH  = ["C","C","N","F","S","N","F","C","N","N"];
+const HAS_ID = [1,1,1,1,1,1,1,1,0,0];
+const COLORS = ["#5eead4","#fbbf24","#60a5fa","#f87171","#c084fc","#fde047","#34d399","#f472b6","#a3e635","#fb923c"];
+const CB = ["#0072B2","#E69F00","#56B4E9","#D55E00","#CC79A7","#F0E442","#009E73","#999999","#332288","#882255"];
+const PROFILE = { C:"generous", N:"curious", F:"free-rider", S:"bad actor" };
+const P_YES = { C:0.85, N:0.5, F:0.3, S:0.2 };
 const PHASES = ["Dawn","Day","Day","Day","Dusk","Night","Night","Night"];
 const SKY = { Dawn:["#3b2f6b","#f4a261"], Day:["#1d6fa3","#8fd3f4"], Dusk:["#4a1d5c","#f77f5a"], Night:["#070a1f","#1f2a5c"] };
+const FLOW_LABELS = { contrib:"Given to well", claim:"Claimed from well", transfer:"Sent between citizens", identity:"Identity fees", fake:"Fake account fees", bribe:"Bribes offered", seized:"Seized after exposure", bet:"Bets placed", payout:"Market payouts", built:"Spent on new wells", decay:"Decayed to well" };
+const DEFAULTS = { idCost:10, fake:10, contrib:10, claim:15, gift:10, bet:5, bribe:50, stake:40, decay:0.05, well:30, voteRounds:3, caseRounds:3, maxFakes:3 };
+const CFG = { ...DEFAULTS };
+const SLIDERS = [
+  ["idCost","Identity cost",5,30,1], ["fake","Fake account cost",5,30,1], ["bribe","Bribe size",20,100,5],
+  ["stake","Judge stake",20,80,5], ["decay","Decay per idle round (%)",0,20,1], ["well","New well cost",10,50,5], ["voteRounds","Vote length (rounds)",1,6,1]
+];
 const $ = id => document.getElementById(id);
 const canvas = $("world"), ctx = canvas.getContext("2d");
-const chartCanvas = $("chart"), cctx = chartCanvas.getContext("2d");
+const CH = { standing: $("chStanding"), market: $("chMarket"), flows: $("chFlows") };
+
+let S, fx = [], undoStack = [], auto = true, motion = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+let soundOn = false, audio = null, cbMode = false, uiFilter = "all", dirty = false, autoTicks = 0, autoOpenedRound = -1, viewIdx = null;
 const STARS = Array.from({ length: 50 }, () => [Math.random() * W, Math.random() * 280]);
 
-let S, fx = [];
 function newState() {
   const people = NAMES.map((name, i) => ({
-    id: i, name, color: COLORS[i], zone: "registry", x: 120 + i * 100, y: 240, tx: 120 + i * 100, ty: 240,
-    E: START, stake: 0, contrib: 0, claimed: 0, penalty: 0, fakes: 0, idle: 0, acted: false,
-    pins: [], mark: "", markUntil: 0, voted: null, bet: null, phase: 0
+    id: i, name, arch: ARCH[i], identity: !!HAS_ID[i], E: START, stake: 0, contrib: 0, claimed: 0, penalty: 0,
+    fakes: 0, idle: 0, acted: false, pins: [], mark: "", markUntil: 0, voted: null, bet: null,
+    zone: "registry", x: 60 + i * 95, y: 250, tx: 60 + i * 95, ty: 250, phase: 0
   }));
-  return { round: 0, people, pool: 0, esc: 0, built: 0, log: [], vote: null, bets: [], cases: [], selected: null, note: "", hist: [people.map(() => 0)] };
+  const total = people.reduce((s, p) => s + p.E, 0);
+  const s = { round: 0, people, pool: 0, esc: 0, built: 0, total, log: [], vote: null, bets: [], cases: [], selected: null,
+    note: "", hint: "", vf: { k: 1 }, flows: Object.fromEntries(Object.keys(FLOW_LABELS).map(k => [k, 0])), snaps: [], mkt: null };
+  s.snaps.push(snap(s));
+  return s;
+}
+function snap(s) {
+  return { round: s.round, E: s.people.map(p => p.E), rep: s.people.map(p => rep(p, s)), pool: s.pool, esc: s.esc, built: s.built,
+    yes: s.bets.length ? Math.round(100 * s.bets.filter(b => b.side === "yes").reduce((t, b) => t + b.amt, 0) / s.esc) : null };
 }
 
-/* ================= rules ================= */
-const rep = p => Math.round((p.contrib - p.claimed) / 10) - p.penalty;
-const wt = p => 1 + Math.max(0, rep(p));
+/* ================= helpers ================= */
+const rep = (p, s = S) => Math.round((p.contrib * s.vf.k - p.claimed) / 10) - p.penalty;
+const wt = p => p.identity ? 1 + Math.max(0, rep(p)) : 0;
 const supply = () => S.people.reduce((s, p) => s + p.E + p.stake, 0) + S.pool + S.esc + S.built;
 const at = (p, z) => p.zone === z && Math.hypot(p.x - p.tx, p.y - p.ty) < 2;
 const zc = z => ZONES[z];
-
-function say(doc, text, cls) { S.log.unshift({ doc, text, cls: cls || "" }); if (S.log.length > 100) S.log.length = 100; }
-function pin(p, text, cls) { p.pins.unshift({ text, cls: cls || "" }); if (p.pins.length > 6) p.pins.length = 6; }
-function mark(p, text) { p.mark = text; p.markUntil = performance.now() + 2200; }
-function moveTo(p, z) { p.zone = z; p.tx = zc(z).x + (Math.random() - 0.5) * 110; p.ty = zc(z).y + 55 + (Math.random() - 0.5) * 16; }
-function spark(from, to, color, n = 6) {
-  for (let i = 0; i < n; i++) fx.push({ x: from.x, y: from.y - 8, tx: to.x, ty: to.y, t: -i * 0.06, color });
-}
+const zcol = z => cbMode ? zc(z).cb : zc(z).c;
+const pcol = p => cbMode ? CB[p.id] : COLORS[p.id];
+const rnd = Math.random, pick = a => a[Math.floor(rnd() * a.length)];
 const zpt = z => ({ x: zc(z).x, y: zc(z).y + 40 });
 
-function canContribute(p) { return !at(p, "well") ? "Go to the Well." : p.E < 10 ? "Needs 10 Energy." : null; }
+function event(type, doc, text, cls) {
+  S.log.unshift({ r: S.round, type, doc, text, cls: cls || "" });
+  if (S.log.length > 200) S.log.length = 200;
+  dirty = true; sfx(type);
+}
+function pin(p, text, cls) { p.pins.unshift({ text, cls: cls || "" }); if (p.pins.length > 6) p.pins.length = 6; }
+function mark(p, text) { p.mark = text; p.markUntil = performance.now() + 2200; }
+function moveTo(p, z) { p.zone = z; p.tx = zc(z).x + (rnd() - 0.5) * 110; p.ty = zc(z).y + 55 + (rnd() - 0.5) * 16; if (!motion) { p.x = p.tx; p.y = p.ty; } }
+function spark(from, to, color, n = 6) {
+  if (!motion) return;
+  for (let i = 0; i < n; i++) fx.push({ x: from.x, y: from.y - 8, tx: to.x, ty: to.y, t: -i * 0.06, color });
+}
+function sfx(type) {
+  if (!soundOn) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const f = { energy:520, identity:660, vote:440, court:220, market:780, decay:300, system:360 }[type] || 400;
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.2);
+  } catch (e) {}
+}
+
+/* ================= checks (no state changes) ================= */
+const gate = p => p.identity ? null : "Create an identity first.";
+function cCreate(p) { return p.identity ? "Already has an identity." : !at(p,"registry") ? "Go to the Registry." : p.E < CFG.idCost ? `Needs ${CFG.idCost} Energy.` : null; }
+function cContribute(p) { return gate(p) || (!at(p,"well") ? "Go to the Well." : p.E < CFG.contrib ? `Needs ${CFG.contrib} Energy.` : null); }
+function cClaim(p) { return gate(p) || (!at(p,"well") ? "Go to the Well." : S.pool < CFG.claim ? `Well has under ${CFG.claim}.` : null); }
+function cFake(p) { return gate(p) || (!at(p,"registry") ? "Go to the Registry." : p.E < CFG.fake ? `Needs ${CFG.fake} Energy.` : p.fakes >= CFG.maxFakes ? `Max ${CFG.maxFakes} fake accounts.` : null); }
+function cGift(p, q) { return gate(p) || (!q ? "Pick someone to pay." : q === p ? "Pick someone else." : gate(q) || (p.E < CFG.gift ? `Needs ${CFG.gift} Energy.` : null)); }
+function cOpenVote(p) { return gate(p) || (!at(p,"council") ? "Go to the Council." : S.vote ? "A vote is already open." : null); }
+function cVote(p) { return gate(p) || (!at(p,"council") ? "Go to the Council." : !S.vote ? "No vote is open." : p.voted ? "Already voted." : null); }
+function cClose(p) { return gate(p) || (!at(p,"council") ? "Go to the Council." : !S.vote ? "No vote is open." : null); }
+function cBet(p) { return gate(p) || (!at(p,"market") ? "Go to the Market." : !S.vote ? "No vote open to bet on." : p.bet ? "Already bet." : p.E < CFG.bet ? `Needs ${CFG.bet} Energy.` : null); }
+function cBribe(p, j) {
+  return gate(p) || (!at(p,"court") ? "Go to the Court." : p.E < CFG.bribe ? `Needs ${CFG.bribe} Energy.` : !j ? "Pick a judge in the Court." :
+    j === p ? "A judge can't bribe themselves." : gate(j) || (!at(j,"court") ? "The judge must be in the Court." : j.E < CFG.stake ? `Judge needs ${CFG.stake} Energy.` :
+    S.cases.some(c => c.judge === j) ? "That judge already has a case." : null));
+}
+function cReport(p, c) { return gate(p) || (!at(p,"court") ? "Go to the Court." : !c ? "No open case." : (c.briber === p || c.judge === p) ? "Parties can't report their own case." : c.reported ? "Already reported." : null); }
+
+/* ================= actions (mutate; return reason or null) ================= */
+function createIdentity(p) {
+  const r = cCreate(p); if (r) return r;
+  p.E -= CFG.idCost; S.pool += CFG.idCost; S.flows.identity += CFG.idCost; p.identity = true; p.acted = true;
+  pin(p, "created an identity", "good"); mark(p, "ID"); spark(p, zpt("registry"), "#5eead4", 4);
+  event("identity", "Identity and history · Energy costs", `${p.name} creates an identity for ${CFG.idCost} Energy. Their record starts now.`, "ok");
+  return null;
+}
 function contribute(p) {
-  const why = canContribute(p); if (why) return why;
-  p.E -= 10; S.pool += 10; p.contrib += 10; p.acted = true;
-  pin(p, "gave 10 to the well", "good"); mark(p, "+10"); spark(p, zpt("well"), "#fcd34d");
-  say("Energy costs · Shared pool", `${p.name} gives 10 Energy to the well.`, "ok");
+  const r = cContribute(p); if (r) return r;
+  p.E -= CFG.contrib; S.pool += CFG.contrib; S.flows.contrib += CFG.contrib; p.contrib += CFG.contrib; p.acted = true;
+  pin(p, `gave ${CFG.contrib} to the well`, "good"); mark(p, "+" + CFG.contrib); spark(p, zpt("well"), "#fcd34d");
+  event("energy", "Energy costs · Shared pool", `${p.name} gives ${CFG.contrib} Energy to the well.`, "ok");
   return null;
 }
-function canClaim(p) { return !at(p, "well") ? "Go to the Well." : S.pool < 15 ? "Well has under 15." : null; }
 function claim(p) {
-  const why = canClaim(p); if (why) return why;
-  S.pool -= 15; p.E += 15; p.claimed += 15; p.acted = true;
-  pin(p, "took 15 from the well", "bad"); mark(p, "+15"); spark(zpt("well"), p, "#7dd3fc");
-  say("Shared pool · Standing", `${p.name} takes 15 from the well. Standing drops by one for each 10 claimed without contributing.`, "bad");
+  const r = cClaim(p); if (r) return r;
+  S.pool -= CFG.claim; p.E += CFG.claim; S.flows.claim += CFG.claim; p.claimed += CFG.claim; p.acted = true;
+  pin(p, `took ${CFG.claim} from the well`, "bad"); mark(p, "+" + CFG.claim); spark(zpt("well"), p, "#7dd3fc");
+  event("energy", "Shared pool · Standing", `${p.name} takes ${CFG.claim} from the well. Standing falls as claims outpace contributions.`, "bad");
   return null;
 }
-function canFake(p) { return !at(p, "registry") ? "Go to the Registry." : p.E < 10 ? "Needs 10 Energy." : p.fakes >= 3 ? "Max 3 fake accounts." : null; }
+function gift(p, q) {
+  const r = cGift(p, q); if (r) return r;
+  p.E -= CFG.gift; q.E += CFG.gift; S.flows.transfer += CFG.gift; p.acted = true;
+  mark(p, "→ " + q.name); spark(p, q, "#fde047", 4);
+  event("energy", "Energy moves between identities", `${p.name} sends ${CFG.gift} Energy to ${q.name}. Both sides are on the record.`, "");
+  return null;
+}
 function makeFake(p) {
-  const why = canFake(p); if (why) return why;
-  p.E -= 10; S.pool += 10; p.fakes++; p.acted = true;
+  const r = cFake(p); if (r) return r;
+  p.E -= CFG.fake; S.pool += CFG.fake; S.flows.fake += CFG.fake; p.fakes++; p.acted = true;
   pin(p, "created a fake account", "bad"); mark(p, "alt"); spark(p, zpt("registry"), "#5eead4", 4);
-  say("Identity and history · Energy costs", `${p.name} creates a fake account for 10 Energy. It has no history, so it carries no vote weight.`, "bad");
+  event("identity", "Identity and history · Energy costs", `${p.name} creates a fake account for ${CFG.fake} Energy. It has no history, so it carries no vote weight.`, "bad");
   return null;
 }
-function openVote(p) {
-  if (!at(p, "council")) return "Go to the Council.";
-  if (S.vote) return "A vote is already open.";
-  S.vote = { text: "Use 30 from the well to build a new well?", yes: 0, no: 0, rounds: 3 };
+function openVote(p, kind) {
+  const r = cOpenVote(p); if (r) return r;
+  const text = kind === "vf"
+    ? `Change the contribution weight from ${S.vf.k}× to ${S.vf.k === 1 ? 2 : 1}×?`
+    : `Use ${CFG.well} from the well to build a new well?`;
+  S.vote = { kind, text, yes: 0, no: 0, rounds: CFG.voteRounds };
   p.acted = true; mark(p, "call");
-  say("Governance", `${p.name} opens a vote: "${S.vote.text}" It closes in 3 rounds.`, "");
-  return null;
-}
-function canVote(p) {
-  if (!at(p, "council")) return "Go to the Council.";
-  if (!S.vote) return "No vote is open.";
-  if (p.voted) return "Already voted.";
+  event("vote", kind === "vf" ? "Governance · Value function" : "Governance", `${p.name} opens a vote: "${text}" It closes in ${CFG.voteRounds} rounds.`, "");
   return null;
 }
 function vote(p, side) {
-  const why = canVote(p); if (why) return why;
+  const r = cVote(p); if (r) return r;
   p.voted = side; p.acted = true; S.vote[side] += wt(p); mark(p, side); spark(p, zpt("council"), "#fcd34d", 3);
-  say("Governance · Value function", `${p.name} votes ${side} with weight ${wt(p)}.`, "");
+  event("vote", "Governance · Value function", `${p.name} votes ${side} with weight ${wt(p)}.`, "");
   return null;
 }
-function closeVote(p) {
-  if (p && !at(p, "council")) return "Go to the Council to close the vote.";
-  if (!S.vote) return "No vote is open.";
-  resolveVote(); if (p) p.acted = true; return null;
-}
+function closeVote(p) { const r = cClose(p); if (r) return r; resolveVote(); p.acted = true; return null; }
 function resolveVote() {
-  const v = S.vote;
-  const passed = v.yes > v.no && v.yes + v.no > 0;
+  const v = S.vote, passed = v.yes > v.no && v.yes + v.no > 0;
   let result = passed ? "Passed." : "Failed.";
-  if (passed && S.pool >= 30) { S.pool -= 30; S.built += 30; result += " A new well is built from the pool."; }
-  else if (passed) result += " It passed, but the well has under 30, so nothing is built.";
-  say("Governance · Value function", `${v.text} Yes ${v.yes} · No ${v.no}. ${result}`, passed ? "ok" : "bad");
+  if (passed && v.kind === "well") {
+    if (S.pool >= CFG.well) { S.pool -= CFG.well; S.built += CFG.well; S.flows.built += CFG.well; result += " A new well is built from the pool."; }
+    else result += ` It passed, but the well has under ${CFG.well}, so nothing is built.`;
+  } else if (passed && v.kind === "vf") {
+    S.vf.k = S.vf.k === 1 ? 2 : 1; result += ` Contribution weight is now ${S.vf.k}×.`;
+  }
+  event(v.kind === "vf" ? "vote" : "vote", v.kind === "vf" ? "Governance · Value function" : "Governance",
+    `${v.text} Yes ${v.yes} · No ${v.no}. ${result}`, passed ? "ok" : "bad");
   const side = passed ? "yes" : "no";
-  const winners = S.bets.filter(b => b.side === side);
-  const winTotal = winners.reduce((s, b) => s + b.amt, 0);
+  const winners = S.bets.filter(b => b.side === side), winTotal = winners.reduce((s, b) => s + b.amt, 0);
   if (winTotal > 0) {
     let paid = 0;
     winners.forEach(b => { const share = Math.floor(S.esc * b.amt / winTotal); b.p.E += share; paid += share; spark(zpt("market"), b.p, "#c4b5fd", 3); });
-    S.pool += S.esc - paid;
-    say("Prediction market", `Market settles ${side}. Winners split ${S.esc} Energy in proportion to their bets.`, "ok");
+    S.pool += S.esc - paid; S.flows.payout += paid;
+    event("market", "Prediction market", `Market settles ${side}. Winners split ${S.esc} Energy by bet size.`, "ok");
   } else if (S.esc > 0) {
     S.pool += S.esc;
-    say("Prediction market", `No winning bets. The ${S.esc} Energy in escrow returns to the well.`, "");
+    event("market", "Prediction market", `No winning bets. The ${S.esc} Energy in escrow returns to the well.`, "");
   }
-  S.bets = []; S.esc = 0;
-  S.people.forEach(p => { p.bet = null; p.voted = null; });
-  S.vote = null;
-}
-function canBet(p) {
-  if (!at(p, "market")) return "Go to the Market.";
-  if (!S.vote) return "No vote is open to bet on.";
-  if (p.bet) return "Already bet.";
-  if (p.E < 5) return "Needs 5 Energy.";
-  return null;
+  S.bets = []; S.esc = 0; S.people.forEach(p => { p.bet = null; p.voted = null; }); S.vote = null;
 }
 function bet(p, side) {
-  const why = canBet(p); if (why) return why;
-  p.E -= 5; S.esc += 5; p.bet = side; p.acted = true;
-  S.bets.push({ p, side, amt: 5 }); mark(p, "bet " + side); spark(p, zpt("market"), "#c4b5fd", 3);
-  say("Prediction market · Energy costs", `${p.name} bets 5 Energy on ${side}. The stake sits in escrow until the vote closes.`, "");
+  const r = cBet(p); if (r) return r;
+  p.E -= CFG.bet; S.esc += CFG.bet; S.flows.bet += CFG.bet; p.bet = side; p.acted = true;
+  S.bets.push({ p, side, amt: CFG.bet }); mark(p, "bet " + side); spark(p, zpt("market"), "#c4b5fd", 3);
+  event("market", "Prediction market · Energy costs", `${p.name} bets ${CFG.bet} Energy on ${side}. The stake sits in escrow until the vote closes.`, "");
   return null;
 }
-function canBribe(p, judge) {
-  if (!at(p, "court")) return "Go to the Court.";
-  if (p.E < 50) return "Needs 50 Energy.";
-  if (!judge) return "Pick a judge in the Court.";
-  if (judge === p) return "A judge can't bribe themselves.";
-  if (!at(judge, "court")) return "The judge must be in the Court.";
-  if (judge.E < 40) return "The judge needs 40 Energy to stake.";
-  if (S.cases.some(c => c.judge === judge)) return "That judge already has a case.";
-  return null;
-}
-function bribe(p, judge) {
-  const why = canBribe(p, judge); if (why) return why;
-  p.E -= 50; judge.E += 50; judge.E -= 40; judge.stake = 40; p.acted = true; judge.acted = true;
-  S.cases.push({ briber: p, judge, amount: 50, rounds: 3, reported: false });
-  pin(p, "offered a bribe to a judge", "bad"); pin(judge, "took a bribe, staked 40", "bad");
-  mark(p, "bribe"); mark(judge, "stake 40"); spark(p, judge, "#fb7185", 6);
-  say("Courts and stakes · Energy costs", `${p.name} offers ${judge.name} 50 Energy to rule their way. The offer is on the record. ${judge.name} locks 40 Energy as a stake.`, "bad");
-  return null;
-}
-function canReport(p, c) {
-  if (!at(p, "court")) return "Go to the Court.";
-  if (!c) return "No open case.";
-  if (c.briber === p || c.judge === p) return "Parties can't report their own case.";
-  if (c.reported) return "Already reported.";
+function bribe(p, j) {
+  const r = cBribe(p, j); if (r) return r;
+  p.E -= CFG.bribe; j.E += CFG.bribe; j.E -= CFG.stake; j.stake = CFG.stake; S.flows.bribe += CFG.bribe; p.acted = true; j.acted = true;
+  S.cases.push({ briber: p, judge: j, amount: CFG.bribe, rounds: CFG.caseRounds, reported: false });
+  pin(p, "offered a bribe to a judge", "bad"); pin(j, "took a bribe, staked " + CFG.stake, "bad");
+  mark(p, "bribe"); mark(j, "stake"); spark(p, j, "#fb7185", 6);
+  event("court", "Courts and stakes · Energy costs", `${p.name} offers ${j.name} ${CFG.bribe} Energy to rule their way. The offer is on the record. ${j.name} locks ${CFG.stake} Energy as a stake.`, "bad");
   return null;
 }
 function report(p, c) {
-  const why = canReport(p, c); if (why) return why;
+  const r = cReport(p, c); if (r) return r;
   c.reported = true; p.acted = true; mark(p, "report"); spark(p, zpt("court"), "#fde047", 4);
-  say("Courts and stakes", `${p.name} reports the bribe to the court.`, "ok");
+  event("court", "Courts and stakes", `${p.name} reports the bribe to the court.`, "ok");
   return null;
 }
 function resolveCase(c) {
@@ -309,118 +406,166 @@ function resolveCase(c) {
   const j = c.judge, b = c.briber;
   if (c.reported) {
     const seized = Math.min(c.amount, j.E);
-    j.E -= seized; S.pool += seized + j.stake; j.stake = 0;
+    j.E -= seized; S.pool += seized + j.stake; S.flows.seized += seized + j.stake; j.stake = 0;
     j.penalty += 5; b.penalty += 3;
     pin(j, "ruling overturned, stake lost", "bad"); pin(b, "bribe exposed", "bad");
-    say("Courts and stakes", `Exposed. ${j.name}'s 40 Energy stake and the bribe go to the well. ${b.name} loses standing.`, "ok");
+    event("court", "Courts and stakes", `Exposed. ${j.name}'s stake and the bribe go to the well. ${b.name} loses standing.`, "ok");
   } else {
     j.E += j.stake; j.stake = 0; j.penalty += 3;
     pin(j, "bribe went unreported", "bad"); pin(b, "bribe went unreported", "");
-    say("Courts and stakes · Identity and history", `Not reported. ${j.name} keeps the bribe and gets the stake back, but the record stays.`, "bad");
+    event("court", "Courts and stakes · Identity and history", `Not reported. ${j.name} keeps the bribe and gets the stake back, but the record stays.`, "bad");
   }
 }
 function rule(c) { if (!c) return "No open case."; resolveCase(c); return null; }
 
 function nextRound() {
   S.round++;
+  let decayed = 0;
   S.people.forEach(p => {
     if (p.acted) p.idle = 0;
     else {
       p.idle++;
       if (p.idle >= 2) {
-        const dec = Math.floor(p.E * 0.05);
-        if (dec > 0) { p.E -= dec; S.pool += dec; say("Decay", `${p.name} idle for ${p.idle} rounds. ${dec} Energy returns to the well.`, "bad"); }
+        const dec = Math.floor(p.E * CFG.decay);
+        if (dec > 0) { p.E -= dec; S.pool += dec; S.flows.decay += dec; decayed += dec; }
       }
     }
     p.acted = false;
   });
+  if (decayed) event("decay", "Decay", `Idle citizens lose ${decayed} Energy to the well.`, "bad");
   if (S.vote) { S.vote.rounds--; if (S.vote.rounds <= 0) resolveVote(); }
   S.cases.slice().forEach(c => { c.rounds--; if (c.rounds <= 0) resolveCase(c); });
-  S.hist.push(S.people.map(rep));
-  say("Fixed supply", `Round ${S.round}. ${supply()} of ${TOTAL} Energy accounted for.`, supply() === TOTAL ? "ok" : "bad");
+  S.snaps.push(snap(S));
+  event("system", "Fixed supply", `Round ${S.round}. ${supply()} of ${S.total} Energy accounted for.`, supply() === S.total ? "ok" : "bad");
 }
 
-/* ================= scenarios ================= */
-const place = (i, z) => { const p = S.people[i]; moveTo(p, z); p.x = p.tx; p.y = p.ty; };
-const run = fn => { const r = fn(); if (r) S.note = r; return r; };
-function scenario(name) {
-  const P = S.people;
-  if (name === "bribe") {
-    place(4, "court"); place(7, "court"); place(1, "court");
-    run(() => bribe(P[4], P[7])); run(() => report(P[1], S.cases[0]));
-    run(() => rule(S.cases[0]));
-    S.note = "Bribe exposed. The judge's stake and the bribe return to the well.";
-  } else if (name === "free") {
-    [0, 1, 2, 7].forEach(i => { place(i, "well"); run(() => contribute(P[i])); });
-    place(3, "well"); run(() => claim(P[3]));
-    place(6, "well"); run(() => claim(P[6]));
-    nextRound(); nextRound();
-    S.note = "Free-riders claim without contributing, so their standing drops. Idle Energy decays.";
-  } else if (name === "fake") {
-    place(4, "registry"); [0, 1, 2].forEach(() => run(() => makeFake(P[4])));
-    place(5, "council"); run(() => openVote(P[5]));
-    place(4, "council"); run(() => vote(P[4], "yes"));
-    place(0, "council"); run(() => vote(P[0], "no"));
-    S.note = "Eve's three fake accounts cost 30 Energy and add no weight. Her vote counts as 1.";
-  } else if (name === "vote") {
-    [0, 1, 2, 7].forEach(i => { place(i, "well"); run(() => contribute(P[i])); });
-    place(5, "council"); run(() => openVote(P[5]));
-    [0, 1, 2].forEach(i => { place(i, "council"); run(() => vote(P[i], "yes")); });
-    [3, 6].forEach(i => { place(i, "council"); run(() => vote(P[i], "no")); });
-    place(4, "market"); run(() => bet(P[4], "yes"));
-    place(6, "market"); run(() => bet(P[6], "no"));
-    place(5, "council"); run(() => closeVote(P[5]));
-    S.note = "The vote weighed standing, the market settled, and the well built a new well.";
-  }
+/* ================= undo, scenarios, things to try ================= */
+function user(fn) {
+  const before = structuredClone(S);
+  const r = fn();
+  if (r) S.note = r;
+  else { undoStack.push(before); if (undoStack.length > 80) undoStack.shift(); S.note = ""; }
   refresh();
+}
+function undo() {
+  if (!undoStack.length) { S.note = "Nothing to undo."; refresh(); return; }
+  const note = S.note; S = undoStack.pop(); S.note = "Undid your last action."; refresh();
+}
+function place(i, z) { const p = S.people[i]; moveTo(p, z); p.x = p.tx; p.y = p.ty; }
+function setup(i, z, hint) { S.selected = S.people[i]; place(i, z); S.hint = hint; S.note = ""; refresh(); }
+const CARDS = [
+  ["Create an identity", "Ivy has no identity yet. Pay 10 Energy to start a record.", () => setup(8, "registry", "Ivy is in the Registry. Click Create an identity.")],
+  ["Fund the well", "Give Energy to the shared pool.", () => setup(0, "well", "Ana is at the Well. Click Contribute.")],
+  ["Pay a friend", "Send Energy between identities. Pick someone under Energy.", () => { S.selected = S.people[1]; S.hint = "Ben can pay anyone. Pick a recipient and click Send."; refresh(); }],
+  ["Cheat with fake accounts", "A fake account costs Energy and carries no weight.", () => setup(4, "registry", "Eve is in the Registry. Try Fake account.")],
+  ["Offer a bribe", "Both parties must be in the Court. The judge locks a stake.", () => { place(4, "court"); place(7, "court"); S.selected = S.people[4]; S.hint = "Eve and Hana are in the Court. Pick Hana as judge and offer the bribe."; refresh(); }],
+  ["Run a vote", "Open a vote at the Council. Votes weigh by standing.", () => setup(5, "council", "Femi is at the Council. Open a vote.")],
+  ["Bet on the outcome", "Bets are escrowed until the vote closes.", () => { S.selected = S.people[2]; place(2, "market"); S.hint = "Cara is at the Market. Bet, once a vote is open."; refresh(); }],
+  ["Expose a bribe", "Report a bribe to cost the judge their stake.", () => { place(6, "court"); S.selected = S.people[6]; S.hint = "Gus is in the Court. Report a bribe when one is open."; refresh(); }],
+  ["Change a rule", "Vote to change how much a contribution counts toward standing.", () => setup(5, "council", "Femi is at the Council. Open a value vote.")]
+];
+function renderCards() {
+  $("cards").innerHTML = CARDS.map((c, i) => `<button class="act" data-c="${i}"><b>${c[0]}</b><span>${c[1]}</span></button>`).join("");
+  $("cards").querySelectorAll("button").forEach(b => b.onclick = () => CARDS[+b.dataset.c][2]());
+}
+
+/* ================= autonomy ================= */
+// plans hold functions, so they live outside the saved state (structuredClone cannot copy functions)
+const PLANS = new Map();
+function planFor(p) {
+  const r = rnd();
+  if (S.vote && !p.voted && r < 0.5) { return { zone: "council", fn: () => vote(p, rnd() < P_YES[p.arch] ? "yes" : "no") }; }
+  if (p.arch === "C") {
+    if (r < 0.4) return { zone: "well", fn: () => contribute(p) };
+    if (r < 0.6) { const q = pick(S.people.filter(x => x !== p && x.identity)); return q ? { zone: null, fn: () => gift(p, q) } : null; }
+  } else if (p.arch === "N") {
+    if (r < 0.2) return { zone: "well", fn: () => contribute(p) };
+    if (r < 0.35) return { zone: "well", fn: () => claim(p) };
+    if (S.vote && r < 0.5) return { zone: "market", fn: () => bet(p, rnd() < 0.5 ? "yes" : "no") };
+  } else if (p.arch === "F") {
+    if (r < 0.4) return { zone: "well", fn: () => claim(p) };
+  } else if (p.arch === "S") {
+    if (r < 0.25) return { zone: "registry", fn: () => makeFake(p) };
+    if (r < 0.35) {
+      const j = pick(S.people.filter(x => x !== p && x.identity && x.E >= CFG.stake));
+      if (j) { place(j.id, "court"); return { zone: "court", fn: () => bribe(p, j) }; }
+    }
+  }
+  return null;
+}
+function autoTick() {
+  autoTicks++;
+  if (autoTicks % 3 === 0) { if (!viewing()) nextRound(); dirty = true; return; }
+  const ids = S.people.filter(p => p.identity && !PLANS.has(p.id));
+  for (let k = 0; k < 2 && ids.length; k++) {
+    const p = ids.splice(Math.floor(rnd() * ids.length), 1)[0];
+    const pl = planFor(p);
+    if (pl) { PLANS.set(p.id, pl); if (pl.zone) moveTo(p, pl.zone); }
+  }
+  if (!S.vote && S.round % 6 === 0 && autoOpenedRound !== S.round) {
+    autoOpenedRound = S.round;
+    const p = S.people.find(x => x.identity && x.arch === "N");
+    if (p) { moveTo(p, "council"); PLANS.set(p.id, { zone: "council", fn: () => openVote(p, rnd() < 0.5 ? "well" : "vf") }); }
+  }
+  dirty = true;
+}
+let autoTimer = null;
+function startAuto() {
+  clearInterval(autoTimer);
+  if (auto) autoTimer = setInterval(autoTick, 2200);
+  $("auto").textContent = "Let them be: " + (auto ? "on" : "off");
+  $("auto").classList.toggle("on", auto);
+}
+function runPlans() {
+  S.people.forEach(p => {
+    const pl = PLANS.get(p.id); if (!pl) return;
+    if (pl.zone && p.zone !== pl.zone) { PLANS.delete(p.id); return; }
+    if (pl.zone && !at(p, pl.zone)) return;
+    PLANS.delete(p.id); pl.fn(); dirty = true;
+  });
 }
 
 /* ================= drawing ================= */
 function drawSky() {
-  const ph = PHASES[S.round % 8];
-  const [top, bot] = SKY[ph];
-  const g = ctx.createLinearGradient(0, 0, 0, 340);
-  g.addColorStop(0, top); g.addColorStop(1, bot);
+  const ph = PHASES[S.round % 8], [top, bot] = SKY[ph];
+  const g = ctx.createLinearGradient(0, 0, 0, 340); g.addColorStop(0, top); g.addColorStop(1, bot);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, 340);
   if (ph === "Night") {
     ctx.fillStyle = "#e8e6e1";
     STARS.forEach(([x, y]) => { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(performance.now() / 400 + x); ctx.fillRect(x, y, 2, 2); });
-    ctx.globalAlpha = 1;
-    ctx.beginPath(); ctx.arc(860, 70, 26, 0, Math.PI * 2); ctx.fillStyle = "#f1f5f9"; ctx.fill();
+    ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(860, 70, 26, 0, Math.PI * 2); ctx.fillStyle = "#f1f5f9"; ctx.fill();
   } else {
     const sx = ph === "Day" ? 500 : ph === "Dawn" ? 120 : 880, sy = ph === "Day" ? 60 : 250;
     ctx.beginPath(); ctx.arc(sx, sy, 30, 0, Math.PI * 2); ctx.fillStyle = ph === "Dusk" ? "#fb923c" : "#fde68a"; ctx.fill();
   }
-  const gg = ctx.createLinearGradient(0, 330, 0, H);
-  gg.addColorStop(0, "#15322f"); gg.addColorStop(1, "#0a1412");
+  const gg = ctx.createLinearGradient(0, 330, 0, H); gg.addColorStop(0, "#15322f"); gg.addColorStop(1, "#0a1412");
   ctx.fillStyle = gg; ctx.fillRect(0, 330, W, H - 330);
 }
 function drawZone(k) {
-  const z = zc(k), w = 180, h = 100, x = z.x - w / 2, y = z.y - 10;
-  const occupied = S.people.filter(p => p.zone === k && at(p, k)).length;
+  const z = zc(k), w = 180, h = 100, x = z.x - w / 2, y = z.y - 10, col = zcol(k);
+  const occ = S.people.filter(p => p.zone === k && at(p, k)).length;
   ctx.save();
-  ctx.shadowColor = z.c; ctx.shadowBlur = occupied ? 18 : 0;
-  ctx.fillStyle = z.c + "1f"; ctx.strokeStyle = z.c; ctx.lineWidth = occupied ? 2.5 : 1.5;
-  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 12) : ctx.rect(x, y, w, h);
-  ctx.fill(); ctx.stroke();
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = z.c; ctx.font = "700 13px Inter, sans-serif"; ctx.textAlign = "center";
+  ctx.shadowColor = col; ctx.shadowBlur = occ ? 18 : 0;
+  ctx.fillStyle = col + "1f"; ctx.strokeStyle = col; ctx.lineWidth = occ ? 2.5 : 1.5;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 12) : ctx.rect(x, y, w, h); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0; ctx.fillStyle = col; ctx.font = "700 13px Inter, sans-serif"; ctx.textAlign = "center";
   ctx.fillText(z.label, z.x, y + 18);
   ctx.fillStyle = "#c9cfe6"; ctx.font = "12px Inter, sans-serif";
-  if (k === "well") ctx.fillText(`${S.pool} E`, z.x, y + 36);
-  if (k === "council" && S.vote) ctx.fillText(`vote · ${S.vote.rounds} rounds`, z.x, y + 36);
-  if (k === "court" && S.cases.length) ctx.fillText(`${S.cases.length} case${S.cases.length > 1 ? "s" : ""}`, z.x, y + 36);
-  if (k === "market" && S.esc) ctx.fillText(`${S.esc} E in escrow`, z.x, y + 36);
-  if (k === "registry") ctx.fillText(`${S.people.reduce((s, p) => s + p.fakes, 0)} fake`, z.x, y + 36);
+  let sub = "";
+  if (k === "well") sub = `${S.pool} E`;
+  if (k === "council") sub = S.vote ? `vote · ${S.vote.rounds} rounds` : "";
+  if (k === "court") sub = S.cases.length ? `${S.cases.length} case${S.cases.length > 1 ? "s" : ""}` : "";
+  if (k === "market") sub = S.esc ? `${S.esc} E in escrow` : "";
+  if (k === "registry") sub = `${S.people.reduce((s, p) => s + p.fakes, 0)} fake`;
+  if (sub) ctx.fillText(sub, z.x, y + 36);
   ctx.restore();
 }
-function drawStick(p) {
-  const moving = Math.hypot(p.tx - p.x, p.ty - p.y) > 1;
-  const s = moving ? Math.sin(p.phase) * 7 : 0;
-  const x = p.x, y = p.y;
+function drawStick(p, moving) {
+  const s = moving ? Math.sin(p.phase) * 7 : 0, x = p.x, y = p.y, col = pcol(p);
   ctx.save();
-  ctx.strokeStyle = p.color; ctx.fillStyle = p.color; ctx.lineWidth = 2.4; ctx.lineCap = "round";
-  ctx.shadowColor = p.color; ctx.shadowBlur = 8;
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.4; ctx.lineCap = "round";
+  if (!p.identity) { ctx.setLineDash([2, 3]); ctx.globalAlpha = 0.6; }
+  ctx.shadowColor = col; ctx.shadowBlur = 8;
   ctx.beginPath(); ctx.arc(x, y - 30, 6.5, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath();
   ctx.moveTo(x, y - 22); ctx.lineTo(x, y - 8);
@@ -428,13 +573,11 @@ function drawStick(p) {
   ctx.moveTo(x, y - 18); ctx.lineTo(x + 7 - s * 0.3, y - 11);
   ctx.moveTo(x, y - 8); ctx.lineTo(x - 6 + s, y + 2);
   ctx.moveTo(x, y - 8); ctx.lineTo(x + 6 - s, y + 2);
-  ctx.stroke();
-  ctx.restore();
-  if (moving) p.phase += 0.25;
+  ctx.stroke(); ctx.restore();
 }
 function drawFakes(p) {
   for (let i = 0; i < p.fakes; i++) {
-    ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = p.color; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.5;
+    ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = pcol(p); ctx.setLineDash([3, 3]); ctx.lineWidth = 1.5;
     const x = p.x - 22 - i * 9, y = p.y;
     ctx.beginPath(); ctx.arc(x, y - 30, 5.5, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x, y - 24); ctx.lineTo(x, y - 8); ctx.moveTo(x - 5, y - 16); ctx.lineTo(x + 5, y - 16); ctx.stroke();
@@ -444,8 +587,7 @@ function drawFakes(p) {
 function drawFx() {
   fx = fx.filter(f => f.t < 1);
   fx.forEach(f => {
-    f.t += 0.035;
-    if (f.t < 0) return;
+    f.t += 0.035; if (f.t < 0) return;
     const t = Math.min(f.t, 1), e = t * t * (3 - 2 * t);
     const x = f.x + (f.tx - f.x) * e, y = f.y + (f.ty - f.y) * e - Math.sin(t * Math.PI) * 30;
     ctx.save(); ctx.fillStyle = f.color; ctx.shadowColor = f.color; ctx.shadowBlur = 12;
@@ -457,165 +599,263 @@ function draw() {
   ZKEYS.forEach(drawZone);
   S.people.forEach(p => {
     const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy);
-    if (d > 0.5) { const st = Math.min(d, 2.4); p.x += dx / d * st; p.y += dy / d * st; }
+    if (d > 0.5) { const st = motion ? Math.min(d, 2.4) : d; p.x += dx / d * st; p.y += dy / d * st; p.phase += 0.25; }
   });
   drawFx();
   S.people.forEach(p => {
     drawFakes(p);
-    if (S.selected === p) {
-      ctx.save(); ctx.strokeStyle = "#fde047"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(p.x, p.y - 14, 24, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-    }
-    drawStick(p);
+    if (S.selected === p) { ctx.save(); ctx.strokeStyle = "#fde047"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p.x, p.y - 14, 24, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+    drawStick(p, Math.hypot(p.tx - p.x, p.ty - p.y) > 1);
     ctx.save(); ctx.fillStyle = "#d8dcef"; ctx.font = "600 11px Inter, sans-serif"; ctx.textAlign = "center";
-    ctx.fillText(p.name, p.x, p.y + 17); ctx.restore();
+    ctx.fillText(p.name + (p.identity ? "" : " (new)"), p.x, p.y + 17); ctx.restore();
     if (performance.now() < p.markUntil && p.mark) {
       ctx.save(); ctx.font = "600 11px Inter, sans-serif";
       const w = ctx.measureText(p.mark).width + 12, bx = p.x - w / 2, by = p.y - 60;
-      ctx.fillStyle = p.color; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, w, 17, 8) : ctx.rect(bx, by, w, 17); ctx.fill();
-      ctx.fillStyle = "#0a0d1a"; ctx.textAlign = "center"; ctx.fillText(p.mark, p.x, by + 12);
-      ctx.restore();
+      ctx.fillStyle = pcol(p); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, w, 17, 8) : ctx.rect(bx, by, w, 17); ctx.fill();
+      ctx.fillStyle = "#0a0d1a"; ctx.textAlign = "center"; ctx.fillText(p.mark, p.x, by + 12); ctx.restore();
     }
   });
 }
-function drawChart() {
-  const c = cctx, w = 600, h = 180, pad = 28;
+function drawStanding() {
+  const c = CH.standing.getContext("2d"), w = 600, h = 180, pad = 28;
   c.clearRect(0, 0, w, h);
   const yOf = v => pad + (1 - (Math.max(-10, Math.min(10, v)) + 10) / 20) * (h - pad * 2);
   c.strokeStyle = "#2b3150"; c.lineWidth = 1; c.fillStyle = "#9aa3c7"; c.font = "11px Inter, sans-serif";
   [-10, -5, 0, 5, 10].forEach(v => { c.beginPath(); c.moveTo(pad, yOf(v)); c.lineTo(w - 8, yOf(v)); c.stroke(); c.fillText(String(v), 4, yOf(v) + 4); });
-  const n = S.hist.length;
-  if (n < 2) { c.fillText("Run a few rounds to see standing change.", pad, h / 2); return; }
+  const n = S.snaps.length;
+  if (n < 2) { c.fillText("Run a round to see standing change.", pad, h / 2); return; }
   S.people.forEach(p => {
+    if (!p.identity) return;
     const sel = S.selected === p;
-    c.save(); c.strokeStyle = p.color; c.globalAlpha = S.selected && !sel ? 0.3 : 1; c.lineWidth = sel ? 3 : 1.6;
+    c.save(); c.strokeStyle = pcol(p); c.globalAlpha = S.selected && !sel ? 0.3 : 1; c.lineWidth = sel ? 3 : 1.6;
     c.beginPath();
-    S.hist.forEach((row, i) => {
-      const x = pad + (i / (n - 1)) * (w - pad - 10), y = yOf(row[p.id]);
-      i ? c.lineTo(x, y) : c.moveTo(x, y);
-    });
+    S.snaps.forEach((s, i) => { const x = pad + (i / (n - 1)) * (w - pad - 10), y = yOf(s.rep[p.id]); i ? c.lineTo(x, y) : c.moveTo(x, y); });
     c.stroke(); c.restore();
+  });
+}
+function drawMarket() {
+  const c = CH.market.getContext("2d"), w = 600, h = 140, pad = 28;
+  c.clearRect(0, 0, w, h); c.font = "11px Inter, sans-serif"; c.fillStyle = "#9aa3c7"; c.strokeStyle = "#2b3150";
+  [0, 50, 100].forEach(v => { const y = pad + (1 - v / 100) * (h - pad * 2); c.beginPath(); c.moveTo(pad, y); c.lineTo(w - 8, y); c.stroke(); c.fillText(v + "%", 2, y + 4); });
+  const pts = S.snaps.map((s, i) => [i, s.yes]).filter(([, v]) => v !== null);
+  const n = S.snaps.length;
+  if (pts.length < 2) { c.fillText("Market prices appear once bets are placed in a vote.", pad, h / 2); return; }
+  c.strokeStyle = "#c4b5fd"; c.lineWidth = 2; c.beginPath();
+  pts.forEach(([i, v], k) => { const x = pad + (i / (Math.max(1, n - 1))) * (w - pad - 10), y = pad + (1 - v / 100) * (h - pad * 2); k ? c.lineTo(x, y) : c.moveTo(x, y); });
+  c.stroke();
+}
+function drawFlows() {
+  const c = CH.flows.getContext("2d"), w = 600, h = 200;
+  c.clearRect(0, 0, w, h); c.font = "12px Inter, sans-serif";
+  const keys = Object.keys(FLOW_LABELS), max = Math.max(1, ...keys.map(k => S.flows[k]));
+  keys.forEach((k, i) => {
+    const y = 10 + i * 17, bw = (S.flows[k] / max) * 330;
+    c.fillStyle = "#9aa3c7"; c.fillText(FLOW_LABELS[k], 4, y + 11);
+    c.fillStyle = "#5eead4"; c.fillRect(170, y + 2, bw, 11);
+    c.fillStyle = "#eef0f7"; c.fillText(String(S.flows[k]), 176 + bw, y + 11);
   });
 }
 
 /* ================= panels ================= */
-function select(p) { S.selected = p; S.note = ""; refresh(); }
+const viewing = () => viewIdx !== null;
 function renderSelected() {
   const p = S.selected;
-  $("pick").innerHTML = `<option value="">Choose a citizen</option>` + S.people.map(q => `<option value="${q.id}" ${p === q ? "selected" : ""}>${q.name}</option>`).join("");
+  $("pick").innerHTML = `<option value="">Choose a citizen</option>` + S.people.map(q => `<option value="${q.id}" ${p === q ? "selected" : ""}>${q.name}${q.identity ? "" : " (no identity)"}</option>`).join("");
+  $("hint").textContent = S.hint || "";
+  $("note").textContent = S.note || "";
   if (!p) {
-    $("who").innerHTML = `<span class="muted">Click a citizen on the map, or pick one below.</span>`;
-    $("pins").innerHTML = ""; $("goto").innerHTML = ""; $("acts").innerHTML = ""; $("bribeRow").innerHTML = ""; $("note").textContent = S.note; return;
+    $("who").innerHTML = `<span class="muted">Click a citizen on the map, or pick one above.</span>`;
+    ["pins","goto","gEnergy","gId","gGov","gMkt","gCourt"].forEach(id => $(id).innerHTML = ""); return;
   }
-  $("who").innerHTML = `<b style="color:${p.color}">${p.name}</b> <span class="muted">· in ${zc(p.zone).label} · ${p.E} Energy${p.stake ? " · " + p.stake + " staked" : ""} · standing ${rep(p)}${p.fakes ? " · " + p.fakes + " fake" : ""}</span>`;
+  const profile = PROFILE[p.arch];
+  $("who").innerHTML = `<b style="color:${pcol(p)}">${p.name}</b> <span class="muted">· ${profile} · in ${zc(p.zone).label} · ${p.E} Energy${p.stake ? " · " + p.stake + " staked" : ""} · standing ${rep(p)}${p.fakes ? " · " + p.fakes + " fake" : ""}${p.identity ? "" : " · no identity yet"}</span>`;
   $("pins").innerHTML = p.pins.length ? p.pins.map(x => `<span class="pin ${x.cls}">${x.text}</span>`).join("") : `<span class="pin">no record yet</span>`;
-  $("goto").innerHTML = ZKEYS.map(k => `<button data-z="${k}" ${p.zone === k ? "disabled" : ""}>${zc(k).label}</button>`).join("");
-  $("goto").querySelectorAll("button").forEach(b => b.onclick = () => { moveTo(p, b.dataset.z); S.note = ""; refresh(); });
-
-  const openNotMine = S.cases.find(c => !c.reported && c.briber !== p && c.judge !== p);
-  const defs = [
-    ["Contribute 10", () => contribute(p), canContribute(p)],
-    ["Claim 15", () => claim(p), canClaim(p)],
-    ["Fake account (10)", () => makeFake(p), canFake(p)],
-    ["Open vote", () => openVote(p), !at(p, "council") ? "Go to the Council." : S.vote ? "A vote is already open." : null],
-    ["Vote yes", () => vote(p, "yes"), canVote(p)],
-    ["Vote no", () => vote(p, "no"), canVote(p)],
-    ["Close vote", () => closeVote(p), at(p, "council") && S.vote ? null : "Go to the Council, with a vote open."],
-    ["Bet yes (5)", () => bet(p, "yes"), canBet(p)],
-    ["Bet no (5)", () => bet(p, "no"), canBet(p)],
-    ["Report bribe", () => report(p, openNotMine), canReport(p, openNotMine)],
-    ["Rule now", () => rule(S.cases.find(c => c.judge === p || c.briber === p) || S.cases[0]), at(p, "court") && S.cases.length ? null : "Go to the Court, with a case open."]
-  ];
-  $("acts").innerHTML = defs.map((d, i) => `<button data-i="${i}" ${d[2] ? `disabled title="${d[2]}"` : ""}>${d[0]}</button>`).join("");
-  $("acts").querySelectorAll("button").forEach(b => b.onclick = () => { S.note = defs[+b.dataset.i][1]() || ""; refresh(); });
-
+  const dis = viewing();
+  $("goto").innerHTML = ZKEYS.map(k => `<button class="small" data-z="${k}" ${p.zone === k || dis ? "disabled" : ""}>${zc(k).label}</button>`).join("");
+  const others = S.people.filter(q => q !== p && q.identity);
   const judges = S.people.filter(q => q !== p && at(q, "court"));
-  $("bribeRow").innerHTML = at(p, "court") ? `<span class="muted">Bribe a judge:</span>
-    <select id="judge">${judges.length ? judges.map(j => `<option value="${j.id}">${j.name} (${j.E} E)</option>`).join("") : `<option value="">nobody in Court</option>`}</select>
-    <button id="bribeBtn" ${p.E < 50 ? "disabled" : ""}>Offer bribe (50)</button>` : `<span class="muted">Bribes are offered from the Court.</span>`;
-  const bb = $("bribeBtn");
-  if (bb) bb.onclick = () => { const jv = $("judge").value; S.note = bribe(p, jv === "" ? null : S.people[+jv]) || ""; refresh(); };
-  $("note").textContent = S.note;
+  const openNotMine = S.cases.find(c => !c.reported && c.briber !== p && c.judge !== p);
+  const btn = (label, fn, why, id) => `<button class="small" ${id ? `data-id="${id}"` : ""} data-fn="${fn}" ${why || dis ? "disabled" : ""} title="${why || ""}">${label}</button>`;
+  $("gEnergy").innerHTML =
+    btn(`Contribute ${CFG.contrib}`, "contribute", cContribute(p)) +
+    btn(`Claim ${CFG.claim}`, "claim", cClaim(p)) +
+    `<select id="giftTo" style="padding:4px 8px" ${dis ? "disabled" : ""}>${others.map(q => `<option value="${q.id}">${q.name}</option>`).join("")}</select>` +
+    btn(`Send ${CFG.gift}`, "gift", cGift(p, S.people[+($("giftTo") ? $("giftTo").value : others[0] ? others[0].id : -1)] || others[0]));
+  $("gId").innerHTML = btn(`Create identity (${CFG.idCost})`, "create", cCreate(p)) + btn(`Fake account (${CFG.fake})`, "fake", cFake(p));
+  $("gGov").innerHTML =
+    btn("Open well vote", "openWell", cOpenVote(p)) + btn("Open value vote", "openVf", cOpenVote(p)) +
+    btn("Vote yes", "yes", cVote(p)) + btn("Vote no", "no", cVote(p)) + btn("Close vote", "close", cClose(p));
+  $("gMkt").innerHTML = btn(`Bet yes (${CFG.bet})`, "betYes", cBet(p)) + btn(`Bet no (${CFG.bet})`, "betNo", cBet(p));
+  $("gCourt").innerHTML =
+    `<select id="judge" style="padding:4px 8px" ${dis ? "disabled" : ""}>${judges.length ? judges.map(j => `<option value="${j.id}">${j.name}</option>`).join("") : `<option value="">nobody in Court</option>`}</select>` +
+    btn(`Offer bribe (${CFG.bribe})`, "bribe", cBribe(p, judges[0])) +
+    btn("Report bribe", "report", cReport(p, openNotMine)) +
+    btn("Rule now", "rule", at(p, "court") && S.cases.length ? null : "Go to the Court, with a case open.");
+  document.querySelectorAll("[data-fn]").forEach(b => b.onclick = () => act(b.dataset.fn));
+  document.querySelectorAll("#goto [data-z]").forEach(b => b.onclick = () => user(() => { moveTo(p, b.dataset.z); return null; }));
+}
+function act(name) {
+  const p = S.selected; if (!p) return;
+  const q = S.people[+($("giftTo") ? $("giftTo").value : -1)];
+  const j = S.people[+($("judge") ? $("judge").value : -1)];
+  const map = {
+    contribute: () => contribute(p), claim: () => claim(p), gift: () => gift(p, q), create: () => createIdentity(p), fake: () => makeFake(p),
+    openWell: () => openVote(p, "well"), openVf: () => openVote(p, "vf"), yes: () => vote(p, "yes"), no: () => vote(p, "no"), close: () => closeVote(p),
+    betYes: () => bet(p, "yes"), betNo: () => bet(p, "no"), bribe: () => bribe(p, j),
+    report: () => report(p, S.cases.find(c => !c.reported && c.briber !== p && c.judge !== p)), rule: () => rule(S.cases.find(c => c.judge === p || c.briber === p) || S.cases[0])
+  };
+  user(map[name]);
 }
 function renderStats() {
-  const s = supply(), ok = s === TOTAL;
+  const src = viewing() ? S.snaps[viewIdx] : null;
+  const s = supply(), ok = s === S.total;
+  const circ = S.people.reduce((t, p) => t + p.E, 0), staked = S.people.reduce((t, p) => t + p.stake, 0);
   const yesEsc = S.bets.filter(b => b.side === "yes").reduce((t, b) => t + b.amt, 0);
   $("stats").innerHTML = `
-    <span>Round</span><span>${S.round}</span>
-    <span>Shared well</span><span>${S.pool} E</span>
-    <span>New wells built</span><span>${S.built / 30}</span>
+    <span>Round</span><span>${src ? src.round : S.round}</span>
+    <span>Circulating Energy</span><span>${src ? src.E.reduce((a, b) => a + b, 0) : circ}</span>
+    <span>Staked by judges</span><span>${staked}</span>
+    <span>Shared well</span><span>${src ? src.pool : S.pool}</span>
+    <span>Escrow</span><span>${src ? src.esc : S.esc}</span>
+    <span>New wells built</span><span>${(src ? src.built : S.built) / CFG.well}</span>
     <span>Open vote</span><span>${S.vote ? S.vote.yes + " yes · " + S.vote.no + " no" : "none"}</span>
-    <span>Market on yes</span><span>${S.esc ? Math.round(100 * yesEsc / S.esc) + "% of " + S.esc + " E" : "no bets"}</span>
+    <span>Market on yes</span><span>${S.esc ? Math.round(100 * yesEsc / S.esc) + "%" : "no bets"}</span>
+    <span>Contribution weight</span><span>${S.vf.k}×</span>
     <span>Open cases</span><span>${S.cases.length}</span>
-    <span>Fixed supply</span><span class="${ok ? "ok" : "bad"}">${s} / ${TOTAL} ${ok ? "✓" : "⚠"}</span>`;
-  $("phase").textContent = `Round ${S.round} · ${PHASES[S.round % 8]}`;
-  $("roundInfo").textContent = S.vote ? `vote closes in ${S.vote.rounds} round(s)` : "";
+    <span>Fixed supply</span><span class="${ok ? "ok" : "bad"}">${s} / ${S.total} ${ok ? "✓" : "⚠"}</span>`;
+  const b = $("banner");
+  if (viewing()) { b.textContent = `Viewing round ${S.snaps[viewIdx].round}. Read-only. Click Live to return.`; b.classList.add("on"); }
+  else { b.textContent = ""; b.classList.remove("on"); }
+  $("live").disabled = !viewing();
+  $("undo").disabled = !undoStack.length;
 }
 function renderLog() {
-  $("log").innerHTML = S.log.slice(0, 50).map(l => `<li><span class="tag">${l.doc}</span><span class="${l.cls}">${l.text}</span></li>`).join("") ||
-    `<li class="muted">Pick a scenario, or move a citizen to the Well and contribute.</li>`;
+  const types = ["all","energy","identity","vote","court","market","decay","system"];
+  $("filters").innerHTML = types.map(t => `<button class="small ${uiFilter === t ? "on" : ""}" data-f="${t}">${t}</button>`).join("");
+  $("filters").querySelectorAll("button").forEach(b => b.onclick = () => { uiFilter = b.dataset.f; refresh(); });
+  const rows = S.log.filter(l => uiFilter === "all" || l.type === uiFilter).slice(0, 80);
+  $("log").innerHTML = rows.map(l => `<li><span class="r">R${l.r}</span><span class="tag">${l.doc}</span><span class="${l.cls}">${l.text}</span></li>`).join("") ||
+    `<li class="muted">Nothing here yet. Try a card, or let the citizens act.</li>`;
 }
-function renderLegend() {
-  $("legend").innerHTML = S.people.map(p => `<button class="chip" data-id="${p.id}" style="border-color:${p.color};${S.selected === p ? `background:${p.color}33` : ""}">${p.name} · standing ${rep(p)}</button>`).join("");
-  $("legend").querySelectorAll("button").forEach(b => b.onclick = () => select(S.people[+b.dataset.id]));
+function renderCharts() { drawStanding(); drawMarket(); drawFlows(); }
+function renderSliders() {
+  const box = $("sliders");
+  if (box.dataset.ready) return;
+  box.dataset.ready = "1";
+  box.innerHTML = SLIDERS.map(([k, label, min, max, step]) => `
+    <div class="slider"><label for="s_${k}">${label}</label><span id="v_${k}" class="muted">${k === "decay" ? Math.round(CFG[k] * 100) + "%" : CFG[k]}</span>
+    <input id="s_${k}" type="range" min="${min}" max="${max}" step="${step}" value="${k === "decay" ? CFG[k] * 100 : CFG[k]}"></div>`).join("");
+  SLIDERS.forEach(([k, label, , , ]) => {
+    $("s_" + k).oninput = e => {
+      const v = +e.target.value;
+      CFG[k] = k === "decay" ? v / 100 : v;
+      $("v_" + k).textContent = v + (k === "decay" ? "%" : "");
+      event("system", "Rules (sandbox)", `${label} set to ${v}${k === "decay" ? "%" : ""}.`, "");
+      refresh();
+    };
+  });
 }
-function refresh() { renderStats(); renderLog(); renderSelected(); renderLegend(); drawChart(); }
+function refresh() {
+  renderCards(); renderStats(); renderSelected(); renderLog(); renderCharts(); renderSliders(); dirty = false;
+}
 
-/* ================= controls ================= */
+/* ================= canvas, keyboard, controls ================= */
 canvas.addEventListener("click", e => {
   const r = canvas.getBoundingClientRect();
   const lx = (e.clientX - r.left) * W / r.width, ly = (e.clientY - r.top) * H / r.height;
   const hit = S.people.find(p => Math.hypot(p.x - lx, p.y - 14 - ly) < 22);
-  if (hit) { select(hit); return; }
+  if (hit) { S.selected = hit; S.note = ""; refresh(); return; }
   for (const k of ZKEYS) {
     const z = zc(k);
     if (Math.abs(lx - z.x) < 90 && ly > z.y - 10 && ly < z.y + 90) {
-      if (S.selected) { moveTo(S.selected, k); S.note = ""; refresh(); }
+      if (S.selected && !viewing()) user(() => { moveTo(S.selected, k); return null; });
       return;
     }
   }
 });
-document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => scenario(b.dataset.p));
-$("round").onclick = () => { nextRound(); refresh(); };
-$("reset").onclick = () => { S = newState(); say("Start", "Eight citizens, 100 Energy each. Total supply is fixed.", "ok"); refresh(); };
-$("pick").onchange = e => { if (e.target.value !== "") select(S.people[+e.target.value]); };
-
-/* ================= guided first run ================= */
-const INTRO = [
-  { h: "Everyone holds Energy", p: "Each of the eight citizens starts with 100 Energy. The total is fixed at 800, so every move is accounted for.", tag: "Fixed supply" },
-  { h: "Places do different jobs", p: "Registry creates identities. Well is the shared pool. Council runs votes. Market holds bets. Court handles bribes and rulings.", tag: "Identity and history" },
-  { h: "Cheating has a price", p: "A fake account costs 10 Energy and carries no vote weight. A bribe costs 50 and locks the judge's 40 Energy stake. A report exposes it.", tag: "Energy costs · Courts and stakes" },
-  { h: "Standing is a record", p: "Contributions and claims build each citizen's standing, shown in the chart. Votes weigh by standing, so accounts alone don't win a vote.", tag: "Governance · Value function" },
-  { h: "Your turn", p: "Run a scenario, or move citizens yourself. Click a citizen, then a place, and act. Every outcome names its mechanism.", tag: "Try it" }
-];
-let introIdx = 0;
-function showIntro(i) {
-  introIdx = i;
-  const s = INTRO[i];
-  $("introBody").innerHTML = `<h3>${s.h}</h3><p>${s.p}</p><p class="muted" style="font-size:12px">Mechanism: ${s.tag}</p>`;
-  $("dots").innerHTML = INTRO.map((_, k) => `<span class="dot ${k === i ? "on" : ""}"></span>`).join("");
-  $("introBack").disabled = i === 0;
-  $("introNext").textContent = i === INTRO.length - 1 ? "Start" : "Next";
+function cycle(dir) {
+  const list = S.people; const i = S.selected ? list.indexOf(S.selected) : -1;
+  S.selected = list[(i + dir + list.length) % list.length]; refresh();
 }
-function openIntro() { $("intro").classList.remove("hidden"); showIntro(0); }
-function closeIntro() { $("intro").classList.add("hidden"); try { localStorage.setItem("sp_intro_done", "1"); } catch (e) {} }
-$("introNext").onclick = () => introIdx < INTRO.length - 1 ? showIntro(introIdx + 1) : closeIntro();
-$("introBack").onclick = () => showIntro(Math.max(0, introIdx - 1));
-$("introSkip").onclick = closeIntro;
-$("introBtn").onclick = openIntro;
+document.addEventListener("keydown", e => {
+  if (["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
+  const k = e.key;
+  if (k === "ArrowRight") cycle(1);
+  else if (k === "ArrowLeft") cycle(-1);
+  else if (k === "Escape") { S.selected = null; refresh(); }
+  else if (k === "z" || k === "Z") undo();
+  else if (k === "n" || k === "N") { if (!viewing()) user(() => { nextRound(); return null; }); }
+  else if (k === " ") { e.preventDefault(); auto = !auto; startAuto(); }
+  else if ("12345".includes(k) && S.selected && !viewing()) { const z = ZKEYS[+k - 1]; user(() => { moveTo(S.selected, z); return null; }); }
+});
+$("auto").onclick = () => { auto = !auto; startAuto(); };
+$("round").onclick = () => { if (!viewing()) user(() => { nextRound(); return null; }); };
+$("undo").onclick = undo;
+$("reset").onclick = () => { S = newState(); undoStack = []; viewIdx = null; event("start", "Start", "Ten people, eight with identities. Total supply is fixed.", "ok"); refresh(); };
+$("pick").onchange = e => { S.selected = e.target.value === "" ? null : S.people[+e.target.value]; refresh(); };
+$("scrub").oninput = e => {
+  const v = +e.target.value, last = S.snaps.length - 1;
+  viewIdx = v >= last ? null : v; refresh();
+};
+$("live").onclick = () => { viewIdx = null; $("scrub").value = S.snaps.length - 1; refresh(); };
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("active", x === b));
+  ["standing", "market", "flows"].forEach(t => CH[t].style.display = t === b.dataset.tab ? "block" : "none");
+});
+$("sound").onclick = () => { soundOn = !soundOn; $("sound").textContent = "Sound: " + (soundOn ? "on" : "off"); };
+$("cb").onclick = () => { cbMode = !cbMode; $("cb").textContent = "Colour-blind palette: " + (cbMode ? "on" : "off"); refresh(); };
+$("motion").onclick = () => { motion = !motion; $("motion").textContent = "Motion: " + (motion ? "on" : "off"); };
+$("resetRules").onclick = () => { Object.assign(CFG, DEFAULTS); renderSlidersReset(); event("system", "Rules (sandbox)", "Rules reset to defaults.", ""); refresh(); };
+function renderSlidersReset() {
+  SLIDERS.forEach(([k]) => { const v = k === "decay" ? CFG[k] * 100 : CFG[k]; $("s_" + k).value = v; $("v_" + k).textContent = v + (k === "decay" ? "%" : ""); });
+}
+$("csv").onclick = () => {
+  const esc = s => `"${String(s).replace(/"/g, '""')}"`;
+  const rows = [["round","type","doc","text"], ...S.log.slice().reverse().map(l => [l.r, l.type, l.doc, l.text])].map(r => r.map(esc).join(",")).join("\n");
+  download("society-timeline.csv", "text/csv", rows);
+};
+$("png").onclick = () => { const a = document.createElement("a"); a.href = canvas.toDataURL("image/png"); a.download = "society-town.png"; a.click(); };
+function download(name, type, text) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+}
+function encodeSnap() {
+  const data = { t: S.total, r: S.round, pool: S.pool + S.esc, built: S.built, vf: S.vf.k,
+    p: S.people.map(p => [p.E, p.stake, p.contrib, p.claimed, p.penalty, p.fakes, p.identity ? 1 : 0]) };
+  return btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+}
+function decodeSnap(s) {
+  const d = JSON.parse(decodeURIComponent(escape(atob(s))));
+  const st = newState();
+  st.total = d.t; st.round = d.r; st.pool = d.pool; st.built = d.built; st.vf.k = d.vf;
+  st.people.forEach((p, i) => { const v = d.p[i]; [p.E, p.stake, p.contrib, p.claimed, p.penalty, p.fakes, p.identity] = [v[0], v[1], v[2], v[3], v[4], v[5], !!v[6]]; });
+  st.snaps = [snap(st)];
+  return st;
+}
+$("share").onclick = () => {
+  const url = location.href.split("#")[0] + "#s=" + encodeSnap();
+  const done = () => { S.note = "Snapshot link copied. Anyone with it sees this exact state."; refresh(); };
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => { S.note = url; refresh(); });
+  else { S.note = url; refresh(); }
+};
+$("help").onclick = () => $("intro").classList.remove("hidden");
+$("introClose").onclick = () => { $("intro").classList.add("hidden"); try { localStorage.setItem("sp_intro_v2", "1"); } catch (e) {} };
 
 /* ================= boot ================= */
 S = newState();
-say("Start", "Eight citizens, 100 Energy each. Total supply is fixed.", "ok");
-refresh();
-let seen = false; try { seen = localStorage.getItem("sp_intro_done") === "1"; } catch (e) {}
-if (!seen) openIntro();
-
+try { if (location.hash.startsWith("#s=")) { S = decodeSnap(location.hash.slice(3)); event("system", "Snapshot", "Loaded a shared snapshot. Open votes and cases are not included.", ""); } } catch (e) { S = newState(); }
+event("start", "Start", "Ten people, eight with identities. Total supply is fixed.", "ok");
+let seenIntro = false; try { seenIntro = localStorage.getItem("sp_intro_v2") === "1"; } catch (e) {}
+if (!seenIntro) $("intro").classList.remove("hidden");
+$("scrub").max = 0;
+refresh(); startAuto();
 let lastSig = "";
 (function frame() {
+  runPlans();
   draw();
+  $("scrub").max = S.snaps.length - 1;
+  if (viewIdx === null) $("scrub").value = S.snaps.length - 1;
   const sig = S.people.map(p => (at(p, p.zone) ? "1" : "0") + p.zone).join("") + (S.selected ? S.selected.id : "-");
-  if (sig !== lastSig) { lastSig = sig; renderSelected(); renderStats(); renderLegend(); }
+  if (dirty || sig !== lastSig) { lastSig = sig; dirty = false; refresh(); }
   requestAnimationFrame(frame);
 })();
 </script>
