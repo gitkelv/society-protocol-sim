@@ -3,123 +3,186 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <title>Society Protocol: Interactive Simulation</title>
 <meta name="description" content="An illustrative simulation of Society Protocol's mechanisms: Energy, identity, governance, courts and markets.">
 <style>
-  :root { --bg:#090b14; --card:rgba(20,24,40,.85); --line:#2b3150; --fg:#eef0f7; --muted:#9aa3c7; --ok:#5eead4; --gold:#fcd34d; --bad:#fb7185; --violet:#c4b5fd; --blue:#7dd3fc; --accent:#6366f1; }
+  :root { --paper:#FBF7EF; --card:#FFFFFF; --soft:#F5EFE2; --line:#EADFCB; --ink:#1F2430; --muted:#6B6557; --teal:#0F766E; --gold:#B45309; --rose:#BE123C; --violet:#6D28D9; --blue:#1D4ED8; --green:#15803D; --shadow:0 1px 2px #1f243010, 0 10px 30px #1f24300d; }
   * { box-sizing:border-box; }
-  body { margin:0; color:var(--fg); font:14px/1.5 "Inter", system-ui, sans-serif; padding:16px;
-    background: radial-gradient(1200px 600px at 10% -10%, #2a1b5e55, transparent 60%), radial-gradient(900px 500px at 110% 10%, #0e4d5a55, transparent 60%), var(--bg); min-height:100vh; }
-  h1 { font-size:22px; margin:0; font-weight:700; background:linear-gradient(90deg,#5eead4,#7dd3fc,#c4b5fd,#fcd34d); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  h2 { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:0 0 8px; font-weight:700; }
-  h3 { font-size:12px; color:var(--muted); margin:10px 0 4px; font-weight:600; }
-  .muted { color:var(--muted); } .ok { color:var(--ok); } .bad { color:var(--bad); } .gold { color:var(--gold); }
-  .wrap { max-width:1240px; margin:0 auto; }
-  header.top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
-  .toolbar { display:flex; gap:6px; flex-wrap:wrap; }
-  .grid { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:14px; }
-  @media (max-width:900px){ .grid { grid-template-columns:1fr; } h1 { font-size:19px; } }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; min-width:0; box-shadow:0 10px 30px #00000040; }
-  .col { display:flex; flex-direction:column; gap:14px; min-width:0; }
-  .full { grid-column:1 / -1; }
-  canvas { width:100%; height:auto; display:block; border-radius:10px; }
-  .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px; }
-  button, select, input[type=text] { background:#161b30; color:var(--fg); border:1px solid var(--line); border-radius:999px; padding:6px 12px; font:inherit; font-size:13px; cursor:pointer; transition:transform .1s, border-color .15s; }
-  button:hover:not(:disabled) { border-color:var(--ok); transform:translateY(-1px); }
-  button:disabled { opacity:.5; cursor:not-allowed; }
-  button:focus-visible, select:focus-visible { outline:2px solid var(--ok); outline-offset:2px; }
-  button.on { background:linear-gradient(90deg,#14b8a6,#6366f1); border-color:transparent; font-weight:600; }
-  button.primary { background:linear-gradient(90deg,#14b8a6,#6366f1); border-color:transparent; font-weight:600; }
-  button.small { padding:4px 9px; font-size:12px; }
-  .tabs button.active { border-color:var(--ok); color:var(--ok); }
-  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px; }
-  .act { border:1px solid var(--line); border-radius:12px; padding:9px 10px; background:#121629; cursor:pointer; text-align:left; border-radius:12px; font:inherit; color:var(--fg); border-radius:12px; }
-  .act b { display:block; font-size:13px; } .act span { color:var(--muted); font-size:12px; }
-  .act:hover { border-color:var(--ok); }
-  .kv { display:grid; grid-template-columns:1fr auto; gap:4px 12px; font-size:13px; }
-  .kv span:nth-child(odd) { color:var(--muted); }
-  .pins { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; }
-  .pin { border-radius:999px; padding:1px 8px; font-size:12px; background:#1d2440; color:var(--muted); }
-  .pin.good { color:var(--ok); background:#0f3a3a; } .pin.bad { color:var(--bad); background:#3a1624; }
-  .group { border-top:1px solid var(--line); padding-top:8px; margin-top:8px; }
-  .hint { font-size:12px; color:var(--gold); min-height:18px; margin-top:6px; }
-  .banner { font-size:12px; padding:6px 10px; border-radius:8px; background:#2b1f4f; color:#ddd6fe; margin-top:8px; display:none; }
+  html { background:var(--paper); }
+  body { margin:0; padding:40px 28px 80px; color:var(--ink); background:var(--paper); font:15px/1.6 "Inter", system-ui, -apple-system, sans-serif; }
+  .app { max-width:1240px; margin:0 auto; }
+  .kicker { font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--teal); font-weight:600; margin:0 0 6px; }
+  h1, h2, .serif { font-family:"Fraunces", Georgia, serif; font-weight:600; letter-spacing:-.01em; }
+  h1 { font-size:46px; line-height:1.05; margin:0 0 14px; }
+  h2 { font-size:22px; margin:0 0 16px; }
+  h3 { font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); font-weight:600; margin:0 0 10px; }
+  .lede { color:var(--muted); font-size:17px; max-width:600px; margin:0; }
+  .muted { color:var(--muted); } .ok { color:var(--green); } .bad { color:var(--rose); } .gold { color:var(--gold); }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .between { justify-content:space-between; }
+
+  header.masthead { display:flex; justify-content:space-between; align-items:flex-end; gap:28px; flex-wrap:wrap; margin-bottom:28px; }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; }
+  button, select, input[type=text] { font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:999px; padding:10px 18px; cursor:pointer; box-shadow:var(--shadow); transition:border-color .15s, box-shadow .15s, opacity .15s; }
+  button:hover:not(:disabled) { border-color:var(--teal); }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid var(--teal); outline-offset:3px; }
+  button:disabled { opacity:.42; cursor:not-allowed; box-shadow:none; }
+  button.strong { background:var(--ink); color:#fff; border-color:var(--ink); }
+  button.on { background:var(--teal); color:#fff; border-color:var(--teal); }
+  button.ghost { background:transparent; box-shadow:none; }
+  button.small { padding:8px 14px; font-size:13.5px; }
+  .tabs button.active { border-color:var(--teal); color:var(--teal); }
+  select { padding:10px 14px; }
+
+  .narrator { background:var(--soft); border-radius:22px; padding:20px 26px; margin-bottom:28px; font-family:"Fraunces", Georgia, serif; font-size:20px; line-height:1.45; color:var(--ink); }
+  .narrator::before { content:"Right now"; display:block; font:600 12px "Inter", sans-serif; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); margin-bottom:6px; }
+
+  .layout { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:28px; align-items:start; }
+  .stack { display:flex; flex-direction:column; gap:28px; min-width:0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:24px; padding:28px; box-shadow:var(--shadow); min-width:0; }
+  .wide { grid-column:1 / -1; }
+  canvas { width:100%; height:auto; display:block; border-radius:18px; }
+  .map-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:18px; }
+  .timeline-row { display:flex; align-items:center; gap:14px; margin-top:18px; color:var(--muted); font-size:14px; }
+  .timeline-row input { flex:1; accent-color:var(--teal); }
+  .banner { display:none; margin-top:14px; padding:12px 16px; border-radius:14px; background:#EEF2FF; color:var(--violet); font-size:14px; }
   .banner.on { display:block; }
-  .log { list-style:none; margin:0; padding:0; max-height:300px; overflow:auto; }
-  .log li { padding:6px 0; border-bottom:1px solid var(--line); font-size:13px; }
-  .tag { display:inline-block; min-width:150px; color:var(--muted); font-size:11px; letter-spacing:.04em; text-transform:uppercase; }
-  .r { color:var(--muted); font-size:11px; margin-right:6px; }
-  .legend { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:8px 16px; font-size:13px; }
-  .legend a { color:var(--blue); }
-  details summary { cursor:pointer; color:var(--muted); font-size:12px; letter-spacing:.08em; text-transform:uppercase; font-weight:700; }
-  .slider { display:grid; grid-template-columns:1fr 60px; gap:4px 10px; align-items:center; font-size:13px; margin-top:8px; }
-  .slider input { width:100%; }
-  .foot { color:var(--muted); font-size:11px; max-width:1240px; margin:14px auto 0; }
-  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-  header.top { position:sticky; top:0; background:var(--bg); z-index:5; padding:6px 0; }
-  .gwhy { font-size:12px; color:var(--gold); margin-top:4px; }
+
+  .next { background:linear-gradient(140deg,#FFF8EA 0%,#FFFFFF 70%); border-color:#F0DDB4; }
+  .next p { font-family:"Fraunces", Georgia, serif; font-size:21px; line-height:1.35; margin:6px 0 18px; }
+
+  .pick-row { margin-bottom:18px; }
+  .pick-row select { width:100%; }
+  #who { font-size:15px; margin-bottom:12px; }
+  .pins { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 4px; }
+  .pin { border-radius:999px; padding:4px 12px; font-size:13px; background:var(--soft); color:var(--muted); }
+  .pin.good { background:#E6F4EC; color:var(--green); } .pin.bad { background:#FCE7EC; color:var(--rose); }
+  .start-card { background:#FFF8EA; border:1px solid #F0DDB4; border-radius:18px; padding:16px 18px; margin:18px 0; }
+  .start-card b { font-family:"Fraunces", Georgia, serif; font-size:18px; font-weight:600; }
+  .step { font-size:14.5px; margin-top:8px; color:var(--muted); }
+  .step.done { color:var(--green); }
+  .group { border-top:1px solid var(--line); padding:18px 0 4px; }
+  .group .row { gap:8px; }
+  .gwhy { font-size:13.5px; color:var(--gold); margin-top:8px; }
   .gwhy:empty { display:none; }
-  .start-card { border:1px solid #4c3f8a; background:#1a1636; border-radius:12px; padding:10px 12px; margin-top:10px; }
-  .step { font-size:13px; margin-top:4px; }
-  .step.done { color:var(--ok); }
-  .dock { display:none; }
-  @media (max-width:900px) {
-    body { padding-bottom:76px; }
-    .dock { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:6; background:var(--card); border-top:1px solid var(--line); padding:10px 14px; align-items:center; justify-content:space-between; gap:10px; }
-    #dockName { font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  }
-  @media (pointer:coarse) { button, select { min-height:40px; } }
-  .overlay { position:fixed; inset:0; background:#05070fcc; display:flex; align-items:center; justify-content:center; padding:18px; z-index:10; }
+  .citizen:not(.show-all) .group button:disabled { display:none; }
+  .toggle { display:flex; align-items:center; gap:10px; margin-top:18px; color:var(--muted); font-size:14px; cursor:pointer; }
+  .toggle input { accent-color:var(--teal); width:16px; height:16px; }
+  .hint { font-size:14.5px; color:var(--gold); margin-top:14px; min-height:20px; }
+  #why { font-size:14px; color:var(--muted); margin-top:6px; }
+  .note { font-size:14px; color:var(--rose); margin-top:6px; min-height:18px; }
+
+  .kv { display:grid; grid-template-columns:1fr auto; gap:12px 18px; font-size:15px; }
+  .kv span:nth-child(odd) { color:var(--muted); }
+  .kv span:nth-child(even) { font-weight:600; text-align:right; }
+
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:14px; }
+  .act { background:var(--paper); border:1px solid var(--line); border-radius:20px; padding:18px; text-align:left; box-shadow:none; font:inherit; color:var(--ink); }
+  .act b { display:block; font-family:"Fraunces", Georgia, serif; font-size:17px; font-weight:600; margin-bottom:4px; }
+  .act span { color:var(--muted); font-size:14px; line-height:1.45; }
+  .act:hover { border-color:var(--teal); transform:translateY(-2px); }
+
+  .chips { display:flex; gap:8px; flex-wrap:wrap; }
+  .chips button { padding:7px 14px; font-size:13.5px; box-shadow:none; }
+  .chips button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .log { list-style:none; margin:0; padding:0; max-height:420px; overflow:auto; }
+  .log li { display:grid; grid-template-columns:44px 170px 1fr; gap:14px; align-items:baseline; padding:14px 0; border-bottom:1px solid var(--line); font-size:15px; }
+  .log .r { color:var(--muted); font-size:12.5px; font-variant-numeric:tabular-nums; }
+  .log .tag { color:var(--muted); font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; font-weight:600; }
+
+  details summary { font-family:"Fraunces", Georgia, serif; font-size:22px; font-weight:600; cursor:pointer; list-style:none; }
+  details summary::-webkit-details-marker { display:none; }
+  details summary::after { content:" +"; color:var(--muted); }
+  details[open] summary::after { content:" −"; }
+  details .intro-note { color:var(--muted); font-size:14px; margin:12px 0 0; }
+  .slider { display:grid; grid-template-columns:1fr 64px; gap:6px 12px; align-items:center; font-size:14.5px; margin-top:18px; }
+  .slider input { grid-column:1 / -1; width:100%; accent-color:var(--teal); }
+  .legend { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px 28px; font-size:15px; }
+  .legend a { color:var(--teal); }
+
+  .overlay { position:fixed; inset:0; background:rgba(31,36,48,.32); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; padding:20px; z-index:10; }
   .overlay.hidden { display:none; }
-  .modal { background:#131830; border:1px solid #4c3f8a; border-radius:16px; padding:22px; max-width:520px; width:100%; }
-  .modal h3 { color:var(--fg); font-size:18px; margin:0 0 8px; }
-  .modal p { margin:0 0 10px; color:#d8dcef; }
+  .modal { background:var(--card); border-radius:28px; padding:34px; max-width:520px; width:100%; box-shadow:0 30px 80px #1f243040; }
+  .modal h3 { font-family:"Fraunces", Georgia, serif; font-size:28px; text-transform:none; letter-spacing:0; color:var(--ink); margin:0 0 12px; font-weight:600; }
+  .modal p { margin:0 0 12px; color:var(--muted); font-size:16px; }
+
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  header.masthead { position:static; }
+  .foot { color:var(--muted); font-size:13px; max-width:1240px; margin:40px auto 0; }
+  .dock { display:none; }
+
+  @media (max-width:980px) {
+    .layout { grid-template-columns:1fr; }
+    h1 { font-size:36px; }
+    .log li { grid-template-columns:36px 1fr; } .log .tag { grid-column:2; }
+    .log .txt { grid-column:2; }
+  }
+  @media (max-width:900px) {
+    body { padding:18px 14px 96px; }
+    .card { padding:20px; border-radius:20px; }
+    .narrator { font-size:17px; padding:16px 18px; }
+    .map-wrap canvas { min-width:720px; }
+    .dock { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:6; background:var(--card); border-top:1px solid var(--line); padding:12px 16px; align-items:center; justify-content:space-between; gap:12px; box-shadow:0 -8px 24px #1f243014; }
+    #dockName { font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    header.masthead { position:sticky; top:0; background:var(--paper); z-index:5; padding:10px 0; margin-bottom:12px; }
+  }
+  @media (pointer:coarse) { button, select { min-height:44px; } }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
+<div class="app">
+  <header class="masthead">
     <div>
-      <h1>Eight citizens, two newcomers, one shared record</h1>
-      <div class="muted" style="font-size:13px">Free play. Try anything, in any order. Citizens can act on their own, or you can act for them.</div>
+      <p class="kicker">Society Protocol · illustrative simulation</p>
+      <h1>A town of ten, one shared record</h1>
+      <p class="lede">Nothing is scripted. Try things in any order. Every outcome names the mechanism behind it.</p>
     </div>
-    <div class="toolbar">
+    <nav class="controls" aria-label="Simulation controls">
       <button id="auto" class="on">Let them be: on</button>
-      <button id="round">Next round</button>
+      <button id="round" class="strong">Next round</button>
       <button id="undo" title="Undo your last action (Z)">Undo</button>
       <button id="reset">Reset</button>
-      <button id="help">Help</button>
-    </div>
+      <button id="help" class="ghost">How to play</button>
+    </nav>
   </header>
 
-  <main class="grid">
+  <div id="narrator" class="narrator" aria-live="polite"></div>
+
+  <main class="layout">
     <section class="card">
-      <h2>The town</h2>
-      <canvas id="world" width="1000" height="520" role="img" aria-label="Town map. Choose a citizen in the Your citizen panel, or click one here. Click a place to move them."></canvas>
-      <div class="row">
-        <span class="muted" style="font-size:12px">Timeline</span>
-        <input id="scrub" type="range" min="0" max="0" value="0" style="flex:1">
+      <div class="row between" style="margin-bottom:14px"><h2 style="margin:0">The town</h2><span class="muted" style="font-size:14px">Click a citizen, then a place</span></div>
+      <div class="map-wrap"><canvas id="world" width="1000" height="520" role="img" aria-label="Town map. Choose a citizen in the panel, or click one here. Click a place to move them."></canvas></div>
+      <div class="timeline-row">
+        <span>Timeline</span>
+        <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Scrub through rounds">
         <button id="live" class="small">Live</button>
       </div>
       <div id="banner" class="banner"></div>
     </section>
 
-    <aside class="col">
-      <section class="card">
-        <h2>Your citizen</h2>
-        <div class="row" style="margin-top:0"><select id="pick" style="flex:1"></select></div>
-        <div id="who" class="muted" style="margin-top:8px">Click a citizen on the map, or pick one above.</div>
+    <aside class="stack">
+      <section class="card next" aria-live="polite">
+        <p class="kicker">Suggested next step</p>
+        <p id="nextText"></p>
+        <button id="nextBtn" class="strong small">Show me</button>
+      </section>
+
+      <section class="card citizen" id="citizenCard">
+        <div class="pick-row"><select id="pick" aria-label="Choose a citizen"></select></div>
+        <div id="who" class="muted">Click a citizen on the map, or pick one above.</div>
         <div id="pins" class="pins"></div>
         <div id="start"></div>
-        <div class="group"><h3>Go to</h3><div class="row" id="goto"></div></div>
+        <div class="group"><h3>Move to</h3><div class="row" id="goto"></div></div>
         <div class="group"><h3>Energy</h3><div class="row" id="gEnergy"></div><div class="gwhy" id="wEnergy"></div></div>
         <div class="group"><h3>Identity</h3><div class="row" id="gId"></div><div class="gwhy" id="wId"></div></div>
         <div class="group"><h3>Governance</h3><div class="row" id="gGov"></div><div class="gwhy" id="wGov"></div></div>
         <div class="group"><h3>Markets</h3><div class="row" id="gMkt"></div><div class="gwhy" id="wMkt"></div></div>
         <div class="group"><h3>Courts</h3><div class="row" id="gCourt"></div><div class="gwhy" id="wCourt"></div></div>
-        <div id="why" class="muted" style="font-size:12px;margin-top:6px" aria-live="polite"></div>
+        <label class="toggle"><input type="checkbox" id="showAll"> Show unavailable actions too</label>
         <div id="hint" class="hint"></div>
-        <div id="note" class="hint" style="color:var(--bad)" aria-live="polite"></div>
+        <div id="why" aria-live="polite"></div>
+        <div id="note" class="note" aria-live="polite"></div>
       </section>
 
       <section class="card">
@@ -128,18 +191,18 @@
       </section>
     </aside>
 
-    <section class="card full">
-      <h2>Things to try · in any order</h2>
+    <section class="card wide">
+      <div class="row between" style="margin-bottom:16px"><h2 style="margin:0">Things to try</h2><span class="muted" style="font-size:14px">Any order. Each one sets up a citizen and explains the next click.</span></div>
       <div class="cards" id="cards"></div>
     </section>
 
-    <section class="card full">
-      <div class="row" style="margin:0 0 8px;justify-content:space-between">
+    <section class="card wide">
+      <div class="row between" style="margin-bottom:16px">
         <h2 style="margin:0">Charts</h2>
-        <div class="row tabs" style="margin:0">
-          <button class="small active" data-tab="standing">Standing</button>
-          <button class="small" data-tab="market">Market</button>
-          <button class="small" data-tab="flows">Energy flows</button>
+        <div class="chips tabs">
+          <button class="active" data-tab="standing">Standing</button>
+          <button data-tab="market">Market</button>
+          <button data-tab="flows">Energy flows</button>
         </div>
       </div>
       <canvas id="chStanding" width="600" height="180"></canvas>
@@ -147,52 +210,52 @@
       <canvas id="chFlows" width="600" height="200" style="display:none"></canvas>
     </section>
 
-    <section class="card full">
-      <div class="row" style="margin:0 0 8px;justify-content:space-between">
+    <section class="card wide">
+      <div class="row between" style="margin-bottom:16px">
         <h2 style="margin:0">Timeline</h2>
-        <div class="row" style="margin:0" id="filters"></div>
-        <div class="row" style="margin:0">
+        <div class="row">
           <button id="csv" class="small">Export CSV</button>
           <button id="png" class="small">Save town as PNG</button>
           <button id="share" class="small">Copy snapshot link</button>
         </div>
       </div>
+      <div id="filters" class="chips" style="margin-bottom:12px"></div>
       <ul class="log" id="log"></ul>
     </section>
 
-    <section class="card full">
+    <section class="card wide">
       <details>
         <summary>Rules and sandbox</summary>
-        <p class="muted" style="font-size:12px;margin:8px 0 0">Change a rule and see what happens. Each change is logged on the timeline.</p>
+        <p class="intro-note">Change a rule and see what happens. Each change is logged on the timeline.</p>
         <div id="sliders"></div>
-        <div class="row"><button id="resetRules" class="small">Reset rules</button></div>
+        <div class="row" style="margin-top:18px"><button id="resetRules" class="small">Reset rules</button></div>
       </details>
     </section>
 
-    <section class="card full">
+    <section class="card wide">
       <h2>Display</h2>
-      <div class="row" style="margin-top:0">
+      <div class="row">
         <button id="sound" class="small">Sound: off</button>
         <button id="cb" class="small">Colour-blind palette: off</button>
         <button id="motion" class="small">Motion: on</button>
       </div>
     </section>
 
-    <section class="card full">
-      <h2>The mechanisms</h2>
+    <section class="card wide">
+      <h2>How the mechanisms fit</h2>
       <div class="legend">
-        <div><b class="ok">Energy costs.</b> Identities, fake accounts, bribes and bets all cost Energy. <a href="https://societyprotocol.io/whitepaper/" target="_blank" rel="noopener">Whitepaper</a></div>
-        <div><b class="ok">Fixed supply.</b> Total Energy never changes. The check in Community should always read balanced.</div>
-        <div><b class="ok">Decay.</b> Idle Energy shrinks after two idle rounds and returns to the well.</div>
-        <div><b class="ok">Identity and history.</b> Each record is kept. Fake accounts have no history and no vote weight.</div>
-        <div><b class="gold">Governance.</b> Votes weigh by standing. The well funds a new well only when the vote passes.</div>
-        <div><b class="gold">Value function.</b> Communities write what they value into rules. Here, a vote changes how much a contribution counts toward standing.</div>
-        <div><b class="bad">Courts and stakes.</b> A judge locks Energy as a stake. A reported bribe costs the judge that stake.</div>
-        <div><b style="color:var(--violet)">Prediction market.</b> Bets are escrowed. Winners split the pot, so a wrong bet loses its Energy.</div>
+        <div><b>Energy costs.</b> Identities, fake accounts, bribes and bets all cost Energy. <a href="https://societyprotocol.io/whitepaper/" target="_blank" rel="noopener">Whitepaper</a></div>
+        <div><b>Fixed supply.</b> Total Energy never changes. The check in Community should always read balanced.</div>
+        <div><b>Decay.</b> Idle Energy shrinks after two idle rounds and returns to the well.</div>
+        <div><b>Identity and history.</b> Each record is kept. Fake accounts have no history and no vote weight.</div>
+        <div><b>Governance.</b> Votes weigh by standing. The well funds a new well only when the vote passes.</div>
+        <div><b>Value function.</b> Communities write what they value into rules. Here, a vote changes how much a contribution counts toward standing.</div>
+        <div><b>Courts and stakes.</b> A judge locks Energy as a stake. A reported bribe costs the judge that stake.</div>
+        <div><b>Prediction market.</b> Bets are escrowed. Winners split the pot, so a wrong bet loses its Energy.</div>
       </div>
     </section>
 
-    <section class="card full">
+    <section class="card wide">
       <h2>What this does not claim</h2>
       <div class="legend">
         <div>It is not finished. The project describes itself as early and being designed in the open.</div>
@@ -207,14 +270,14 @@
 </div>
 
 <div id="sr" class="sr-only" aria-live="polite"></div>
-<div id="dock" class="dock"><span id="dockName">No citizen selected</span><button id="dockBtn" class="primary small">Open actions</button></div>
+<div id="dock" class="dock"><span id="dockName">No citizen selected</span><button id="dockBtn" class="strong small">Open actions</button></div>
 
 <div id="intro" class="overlay hidden">
   <div class="modal">
     <h3>How to play</h3>
     <p>There's no required order. Pick a card under "Things to try", or click a citizen and act. Citizens also act on their own unless you pause them with "Let them be".</p>
     <p>Every outcome is tagged with the mechanism behind it. Undo (Z) reverts your last action. Keyboard: arrows select citizens, 1 to 5 move the selected one, N is the next round, Space toggles autonomy.</p>
-    <div class="row" style="justify-content:flex-end"><button id="introClose" class="primary">Start</button></div>
+    <div class="row" style="justify-content:flex-end; margin-top:12px"><button id="introClose" class="strong">Start</button></div>
   </div>
 </div>
 
@@ -222,22 +285,22 @@
 /* ================= setup ================= */
 const W = 1000, H = 520, START = 100;
 const ZONES = {
-  registry: { x: 170, y: 190, label: "Registry", c: "#5eead4", cb: "#56B4E9" },
-  council:  { x: 500, y: 190, label: "Council",  c: "#fcd34d", cb: "#E69F00" },
-  court:    { x: 830, y: 190, label: "Court",    c: "#fb7185", cb: "#D55E00" },
-  market:   { x: 335, y: 395, label: "Market",   c: "#c4b5fd", cb: "#CC79A7" },
-  well:     { x: 665, y: 395, label: "Well",     c: "#7dd3fc", cb: "#009E73" }
+  registry: { x: 170, y: 170, label: "Registry", c: "#0F766E", cb: "#56B4E9" },
+  council:  { x: 500, y: 170, label: "Council",  c: "#B45309", cb: "#E69F00" },
+  court:    { x: 830, y: 170, label: "Court",    c: "#BE123C", cb: "#D55E00" },
+  market:   { x: 335, y: 370, label: "Market",   c: "#6D28D9", cb: "#CC79A7" },
+  well:     { x: 665, y: 370, label: "Well",     c: "#1D4ED8", cb: "#009E73" }
 };
 const ZKEYS = Object.keys(ZONES);
 const NAMES = ["Ana","Ben","Cara","Dev","Eve","Femi","Gus","Hana","Ivy","Jamal"];
 const ARCH  = ["C","C","N","F","S","N","F","C","N","N"];
 const HAS_ID = [1,1,1,1,1,1,1,1,0,0];
-const COLORS = ["#5eead4","#fbbf24","#60a5fa","#f87171","#c084fc","#fde047","#34d399","#f472b6","#a3e635","#fb923c"];
+const COLORS = ["#0F766E","#B45309","#1D4ED8","#B91C1C","#7C3AED","#A16207","#15803D","#BE185D","#4D7C0F","#C2410C"];
 const CB = ["#0072B2","#E69F00","#56B4E9","#D55E00","#CC79A7","#F0E442","#009E73","#999999","#332288","#882255"];
 const PROFILE = { C:"generous", N:"curious", F:"free-rider", S:"bad actor" };
 const P_YES = { C:0.85, N:0.5, F:0.3, S:0.2 };
 const PHASES = ["Dawn","Day","Day","Day","Dusk","Night","Night","Night"];
-const SKY = { Dawn:["#3b2f6b","#f4a261"], Day:["#1d6fa3","#8fd3f4"], Dusk:["#4a1d5c","#f77f5a"], Night:["#070a1f","#1f2a5c"] };
+const SKY = { Dawn:["#FFF4E6","#F9DFC6"], Day:["#FFFDF7","#F6EBD6"], Dusk:["#FBE9DC","#F4D3C0"], Night:["#EEF1F8","#DDE3EF"] };
 const FLOW_LABELS = { contrib:"Given to well", claim:"Claimed from well", transfer:"Sent between citizens", identity:"Identity fees", fake:"Fake account fees", bribe:"Bribes offered", seized:"Seized after exposure", bet:"Bets placed", payout:"Market payouts", built:"Spent on new wells", decay:"Decayed to well" };
 const DEFAULTS = { idCost:10, fake:10, contrib:10, claim:15, gift:10, bet:5, bribe:50, stake:40, decay:0.05, well:30, voteRounds:3, caseRounds:3, maxFakes:3 };
 const CFG = { ...DEFAULTS };
@@ -280,7 +343,7 @@ const zc = z => ZONES[z];
 const zcol = z => cbMode ? zc(z).cb : zc(z).c;
 const pcol = p => cbMode ? CB[p.id] : COLORS[p.id];
 const rnd = Math.random, pick = a => a[Math.floor(rnd() * a.length)];
-const zpt = z => ({ x: zc(z).x, y: zc(z).y + 40 });
+const zpt = z => ({ x: zc(z).x, y: zc(z).y + 80 });
 
 function event(type, doc, text, cls) {
   S.log.unshift({ r: S.round, type, doc, text, cls: cls || "" });
@@ -289,7 +352,7 @@ function event(type, doc, text, cls) {
 }
 function pin(p, text, cls) { p.pins.unshift({ text, cls: cls || "" }); if (p.pins.length > 6) p.pins.length = 6; }
 function mark(p, text) { p.mark = text; p.markUntil = performance.now() + 2200; }
-function moveTo(p, z) { p.zone = z; p.tx = zc(z).x + (rnd() - 0.5) * 110; p.ty = zc(z).y + 55 + (rnd() - 0.5) * 16; if (!motion) { p.x = p.tx; p.y = p.ty; } }
+function moveTo(p, z) { p.zone = z; p.tx = zc(z).x + (rnd() - 0.5) * 110; p.ty = zc(z).y + 92 + (rnd() - 0.5) * 10; if (!motion) { p.x = p.tx; p.y = p.ty; } }
 function spark(from, to, color, n = 6) {
   if (!motion) return;
   for (let i = 0; i < n; i++) fx.push({ x: from.x, y: from.y - 8, tx: to.x, ty: to.y, t: -i * 0.06, color });
@@ -559,33 +622,33 @@ function drawSky() {
   const g = ctx.createLinearGradient(0, 0, 0, 340); g.addColorStop(0, top); g.addColorStop(1, bot);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, 340);
   if (ph === "Night") {
-    ctx.fillStyle = "#e8e6e1";
+    ctx.fillStyle = "#B9C2D6";
     STARS.forEach(([x, y]) => { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(performance.now() / 400 + x); ctx.fillRect(x, y, 2, 2); });
-    ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(860, 70, 26, 0, Math.PI * 2); ctx.fillStyle = "#f1f5f9"; ctx.fill();
+    ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(860, 70, 26, 0, Math.PI * 2); ctx.fillStyle = "#FFFFFF"; ctx.fill();
   } else {
     const sx = ph === "Day" ? 500 : ph === "Dawn" ? 120 : 880, sy = ph === "Day" ? 60 : 250;
-    ctx.beginPath(); ctx.arc(sx, sy, 30, 0, Math.PI * 2); ctx.fillStyle = ph === "Dusk" ? "#fb923c" : "#fde68a"; ctx.fill();
+    ctx.beginPath(); ctx.arc(sx, sy, 30, 0, Math.PI * 2); ctx.fillStyle = ph === "Dusk" ? "#F08A4B" : "#F6C453"; ctx.fill();
   }
-  const gg = ctx.createLinearGradient(0, 330, 0, H); gg.addColorStop(0, "#15322f"); gg.addColorStop(1, "#0a1412");
+  const gg = ctx.createLinearGradient(0, 330, 0, H); gg.addColorStop(0, "#EEF2E4"); gg.addColorStop(1, "#E2E9D4");
   ctx.fillStyle = gg; ctx.fillRect(0, 330, W, H - 330);
 }
 function drawZone(k) {
-  const z = zc(k), w = 180, h = 100, x = z.x - w / 2, y = z.y - 10, col = zcol(k);
+  const z = zc(k), w = 200, h = 130, x = z.x - w / 2, y = z.y - 12, col = zcol(k);
   const occ = S.people.filter(p => p.zone === k && at(p, k)).length;
   ctx.save();
   ctx.shadowColor = col; ctx.shadowBlur = occ ? 18 : 0;
-  ctx.fillStyle = col + "1f"; ctx.strokeStyle = col; ctx.lineWidth = occ ? 2.5 : 1.5;
+  ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = col; ctx.lineWidth = occ ? 3 : 1.5;
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 12) : ctx.rect(x, y, w, h); ctx.fill(); ctx.stroke();
-  ctx.shadowBlur = 0; ctx.fillStyle = col; ctx.font = "700 13px Inter, sans-serif"; ctx.textAlign = "center";
-  ctx.fillText(z.label, z.x, y + 18);
-  ctx.fillStyle = "#c9cfe6"; ctx.font = "12px Inter, sans-serif";
+  ctx.shadowBlur = 0; ctx.fillStyle = col; ctx.font = "700 16px Fraunces, Georgia, serif"; ctx.textAlign = "center";
+  ctx.fillText(z.label, z.x, y + 24);
+  ctx.fillStyle = "#6B6557"; ctx.font = "14px Inter, sans-serif";
   let sub = "";
   if (k === "well") sub = `${S.pool} E`;
   if (k === "council") sub = S.vote ? `vote · ${S.vote.rounds} rounds` : "";
   if (k === "court") sub = S.cases.length ? `${S.cases.length} case${S.cases.length > 1 ? "s" : ""}` : "";
   if (k === "market") sub = S.esc ? `${S.esc} E in escrow` : "";
   if (k === "registry") sub = `${S.people.reduce((s, p) => s + p.fakes, 0)} fake`;
-  if (sub) ctx.fillText(sub, z.x, y + 36);
+  if (sub) ctx.fillText(sub, z.x, y + 46);
   ctx.restore();
 }
 function drawStick(p, moving) {
@@ -593,7 +656,7 @@ function drawStick(p, moving) {
   ctx.save();
   ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.4; ctx.lineCap = "round";
   if (!p.identity) { ctx.setLineDash([2, 3]); ctx.globalAlpha = 0.6; }
-  ctx.shadowColor = col; ctx.shadowBlur = 8;
+  ctx.shadowColor = col; ctx.shadowBlur = 4;
   ctx.beginPath(); ctx.arc(x, y - 30, 6.5, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath();
   ctx.moveTo(x, y - 22); ctx.lineTo(x, y - 8);
@@ -632,15 +695,15 @@ function draw() {
   drawFx();
   S.people.forEach(p => {
     drawFakes(p);
-    if (S.selected === p) { ctx.save(); ctx.strokeStyle = "#fde047"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p.x, p.y - 14, 24, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+    if (S.selected === p) { ctx.save(); ctx.strokeStyle = "#B45309"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p.x, p.y - 14, 24, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
     drawStick(p, Math.hypot(p.tx - p.x, p.ty - p.y) > 1);
-    ctx.save(); ctx.fillStyle = "#d8dcef"; ctx.font = "600 11px Inter, sans-serif"; ctx.textAlign = "center";
+    ctx.save(); ctx.fillStyle = "#1F2430"; ctx.font = "600 13px Inter, sans-serif"; ctx.textAlign = "center";
     ctx.fillText(p.name + (p.identity ? "" : " (new)"), p.x, p.y + 17); ctx.restore();
     if (performance.now() < p.markUntil && p.mark) {
       ctx.save(); ctx.font = "600 11px Inter, sans-serif";
       const w = ctx.measureText(p.mark).width + 12, bx = p.x - w / 2, by = p.y - 60;
       ctx.fillStyle = pcol(p); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, w, 17, 8) : ctx.rect(bx, by, w, 17); ctx.fill();
-      ctx.fillStyle = "#0a0d1a"; ctx.textAlign = "center"; ctx.fillText(p.mark, p.x, by + 12); ctx.restore();
+      ctx.fillStyle = "#FFFFFF"; ctx.textAlign = "center"; ctx.fillText(p.mark, p.x, by + 12); ctx.restore();
     }
   });
 }
@@ -648,7 +711,7 @@ function drawStanding() {
   const c = CH.standing.getContext("2d"), w = 600, h = 180, pad = 28;
   c.clearRect(0, 0, w, h);
   const yOf = v => pad + (1 - (Math.max(-10, Math.min(10, v)) + 10) / 20) * (h - pad * 2);
-  c.strokeStyle = "#2b3150"; c.lineWidth = 1; c.fillStyle = "#9aa3c7"; c.font = "11px Inter, sans-serif";
+  c.strokeStyle = "#EADFCB"; c.lineWidth = 1; c.fillStyle = "#6B6557"; c.font = "11px Inter, sans-serif";
   [-10, -5, 0, 5, 10].forEach(v => { c.beginPath(); c.moveTo(pad, yOf(v)); c.lineTo(w - 8, yOf(v)); c.stroke(); c.fillText(String(v), 4, yOf(v) + 4); });
   const n = S.snaps.length;
   if (n < 2) { c.fillText("Run a round to see standing change.", pad, h / 2); return; }
@@ -663,12 +726,12 @@ function drawStanding() {
 }
 function drawMarket() {
   const c = CH.market.getContext("2d"), w = 600, h = 140, pad = 28;
-  c.clearRect(0, 0, w, h); c.font = "11px Inter, sans-serif"; c.fillStyle = "#9aa3c7"; c.strokeStyle = "#2b3150";
+  c.clearRect(0, 0, w, h); c.font = "11px Inter, sans-serif"; c.fillStyle = "#6B6557"; c.strokeStyle = "#EADFCB";
   [0, 50, 100].forEach(v => { const y = pad + (1 - v / 100) * (h - pad * 2); c.beginPath(); c.moveTo(pad, y); c.lineTo(w - 8, y); c.stroke(); c.fillText(v + "%", 2, y + 4); });
   const pts = S.snaps.map((s, i) => [i, s.yes]).filter(([, v]) => v !== null);
   const n = S.snaps.length;
   if (pts.length < 2) { c.fillText("Market prices appear once bets are placed in a vote.", pad, h / 2); return; }
-  c.strokeStyle = "#c4b5fd"; c.lineWidth = 2; c.beginPath();
+  c.strokeStyle = "#6D28D9"; c.lineWidth = 2; c.beginPath();
   pts.forEach(([i, v], k) => { const x = pad + (i / (Math.max(1, n - 1))) * (w - pad - 10), y = pad + (1 - v / 100) * (h - pad * 2); k ? c.lineTo(x, y) : c.moveTo(x, y); });
   c.stroke();
 }
@@ -678,9 +741,9 @@ function drawFlows() {
   const keys = Object.keys(FLOW_LABELS), max = Math.max(1, ...keys.map(k => S.flows[k]));
   keys.forEach((k, i) => {
     const y = 10 + i * 17, bw = (S.flows[k] / max) * 330;
-    c.fillStyle = "#9aa3c7"; c.fillText(FLOW_LABELS[k], 4, y + 11);
-    c.fillStyle = "#5eead4"; c.fillRect(170, y + 2, bw, 11);
-    c.fillStyle = "#eef0f7"; c.fillText(String(S.flows[k]), 176 + bw, y + 11);
+    c.fillStyle = "#6B6557"; c.fillText(FLOW_LABELS[k], 4, y + 11);
+    c.fillStyle = "#0F766E"; c.fillRect(170, y + 2, bw, 11);
+    c.fillStyle = "#1F2430"; c.fillText(String(S.flows[k]), 176 + bw, y + 11);
   });
 }
 
@@ -837,7 +900,7 @@ function renderSliders() {
   });
 }
 function refresh() {
-  renderStats(); renderSelected(); renderLog(); renderCharts(); renderSliders(); dirty = false;
+  renderSmart(); renderStats(); renderSelected(); renderLog(); renderCharts(); renderSliders(); dirty = false;
 }
 
 /* ================= canvas, keyboard, controls ================= */
@@ -848,7 +911,7 @@ canvas.addEventListener("click", e => {
   if (hit) { S.selected = hit; S.note = ""; refresh(); focusPanel(); return; }
   for (const k of ZKEYS) {
     const z = zc(k);
-    if (Math.abs(lx - z.x) < 90 && ly > z.y - 10 && ly < z.y + 90) {
+    if (Math.abs(lx - z.x) < 100 && ly > z.y - 12 && ly < z.y + 120) {
       if (S.selected && !viewing()) user(() => { moveTo(S.selected, k); return null; });
       return;
     }
@@ -922,6 +985,51 @@ $("share").onclick = () => {
 };
 $("help").onclick = () => $("intro").classList.remove("hidden");
 $("introClose").onclick = () => { $("intro").classList.add("hidden"); try { localStorage.setItem("sp_intro_v2", "1"); } catch (e) {} };
+
+/* ================= smart layer ================= */
+function setupGo(p, zone, hint) { S.selected = p; moveTo(p, zone); S.hint = hint; S.note = ""; refresh(); }
+function suggest() {
+  const open = S.cases.find(c => !c.reported);
+  if (open) {
+    const q = S.people.find(p => p.identity && p !== open.briber && p !== open.judge) || S.people.find(p => p !== open.briber && p !== open.judge);
+    return { text: `${open.briber.name} offered ${open.judge.name} ${open.amount} Energy to rule their way. A witness in the Court can report it before the case closes.`,
+      label: "Send a witness", go: () => setupGo(q, "court", "Go to the Court and click Report bribe.") };
+  }
+  if (S.vote) {
+    const v = S.people.find(p => p.identity && !p.voted);
+    return { text: `A vote is open: ${S.vote.yes} yes and ${S.vote.no} no so far. Councillors can still weigh in.`,
+      label: "Send a voter", go: () => v ? setupGo(v, "council", "Go to the Council and vote yes or no.") : setupGo(S.people.find(p => p.identity), "council", "Everyone has voted. Close the vote when ready.") };
+  }
+  const n = S.people.find(p => !p.identity);
+  if (n) {
+    return { text: `${n.name} is waiting for an identity. It costs ${CFG.idCost} Energy and starts their record.`,
+      label: `Help ${n.name}`, go: () => setupGo(n, "registry", "Go to the Registry, then click Create identity.") };
+  }
+  if (S.pool >= CFG.well) {
+    const v = S.people.find(p => p.identity && p.E >= 5);
+    return { text: `The shared well holds ${S.pool} Energy, enough for a new well. A vote can fund one.`,
+      label: "Open a well vote", go: () => v && setupGo(v, "council", "Go to the Council and open a well vote.") };
+  }
+  return { text: "Things are calm. Pick a card below to try something, or let a round pass.",
+    label: "Next round", go: () => user(() => { nextRound(); return null; }) };
+}
+function narrate() {
+  const last = S.log.find(l => l.type !== "start" && l.type !== "system");
+  const open = [S.vote && "a vote", S.cases.length && `${S.cases.length} bribe case${S.cases.length > 1 ? "s" : ""}`, S.esc && "bets in escrow"].filter(Boolean);
+  const waiting = S.people.filter(p => !p.identity).length;
+  let t = `Round ${S.round}. ` + (last ? last.text : "Nothing has happened yet.");
+  if (open.length) t += ` Open: ${open.join(", ")}.`;
+  if (waiting) t += ` ${waiting} newcomer${waiting > 1 ? "s" : ""} waiting for an identity.`;
+  return t;
+}
+function renderSmart() {
+  $("narrator").textContent = narrate();
+  const s = suggest();
+  $("nextText").textContent = s.text;
+  $("nextBtn").textContent = s.label;
+  $("nextBtn").onclick = () => s.go();
+}
+$("showAll").onchange = e => document.getElementById("citizenCard").classList.toggle("show-all", e.target.checked);
 
 /* ================= boot ================= */
 S = newState();
