@@ -983,7 +983,7 @@ $("sound").onclick = () => { soundOn = !soundOn; $("sound").textContent = "Sound
 $("cb").onclick = () => { cbMode = !cbMode; $("cb").textContent = "Colour-blind palette: " + (cbMode ? "on" : "off"); refresh(); };
 $("time").onchange = e => { timeMode = e.target.value; dirty = true; };
 $("pace").onchange = e => { paceMs = +e.target.value; startAuto(); };
-function setZoom(v) { $("mapWrap").style.setProperty("--zoom", v); $("zoomOut").textContent = (+v).toFixed(1) + "×"; }
+function setZoom(v) { $("world").style.width = (v * 100) + "%"; $("zoomOut").textContent = (+v).toFixed(1) + "×"; }
 $("zoom").oninput = e => setZoom(e.target.value);
 if (window.matchMedia && matchMedia("(max-width:900px)").matches) { $("zoom").value = "2"; }
 setZoom($("zoom").value);
