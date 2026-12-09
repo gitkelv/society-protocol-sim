@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Society Protocol: Community Simulation</title>
+<style>
+  :root { --bg:#0d0f12; --panel:#15181d; --line:#2a2f37; --fg:#e8e6e1; --muted:#8a8f98; --accent:#c9d6c3; --warn:#d9a266; --bad:#c2625a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 "Inter", system-ui, -apple-system, sans-serif; padding:20px; }
+  h1 { font-size:20px; margin:0 0 4px; font-weight:600; }
+  h2 { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 10px; font-weight:600; }
+  .sub { color:var(--muted); margin:0 0 16px; font-size:13px; }
+  .wrap { display:grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); gap:16px; max-width:1280px; margin:0 auto; }
+  @media (max-width:900px) { .wrap { grid-template-columns:1fr; } }
+  .box { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:14px; min-width:0; }
+  .full { grid-column:1 / -1; }
+  canvas { width:100%; height:auto; display:block; border-radius:4px; background:#10141a; cursor:pointer; }
+  .controls { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; align-items:center; }
+  button { background:transparent; color:var(--fg); border:1px solid var(--line); border-radius:4px; padding:6px 12px; font:inherit; font-size:13px; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--accent); }
+  button:disabled { opacity:.35; cursor:default; }
+  #clock { color:var(--muted); font-size:12px; margin-left:auto; }
+  .kv { display:grid; grid-template-columns: 1fr auto; gap:4px 12px; font-size:13px; }
+  .kv span:nth-child(odd) { color:var(--muted); }
+  .ok { color:var(--accent); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  .pins { display:flex; flex-wrap:wrap; gap:4px; margin:8px 0; }
+  .pin { border:1px solid var(--line); border-radius:3px; padding:1px 6px; font-size:12px; color:var(--muted); }
+  .pin.good { color:var(--accent); } .pin.bad { color:var(--bad); }
+  .actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .log { list-style:none; margin:0; padding:0; max-height:300px; overflow:auto; }
+  .log li { padding:6px 0; border-bottom:1px solid var(--line); font-size:13px; }
+  .log li:last-child { border-bottom:none; }
+  .tag { color:var(--muted); font-size:11px; letter-spacing:.06em; text-transform:uppercase; margin-right:6px; }
+  .legend { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px 18px; font-size:13px; }
+  .legend b { color:var(--accent); font-weight:600; }
+  .muted { color:var(--muted); }
+  .foot { color:var(--muted); font-size:11px; margin-top:14px; max-width:1280px; margin-left:auto; margin-right:auto; }
+</style>
+</head>
+<body>
+  <header style="max-width:1280px;margin:0 auto 14px">
+    <h1>A town of twenty, one shared record</h1>
+    <p class="sub">Illustrative simulation of the mechanisms. Numbers are invented for demonstration and are not the protocol's code. Click a citizen to act as them.</p>
+  </header>
+
+  <div class="wrap">
+    <div class="box">
+      <h2>The town</h2>
+      <canvas id="world" width="1000" height="520"></canvas>
+      <div class="controls">
+        <button id="play">Pause</button>
+        <button id="speed">Speed 1×</button>
+        <button id="reset">Reset</button>
+        <span id="clock"></span>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+      <div class="box">
+        <h2>Community state</h2>
+        <div class="kv" id="stats"></div>
+      </div>
+      <div class="box">
+        <h2>Selected citizen</h2>
+        <div id="who" class="muted">Click a citizen on the map.</div>
+        <div id="pins" class="pins"></div>
+        <div id="actions" class="actions"></div>
+      </div>
+    </div>
+
+    <div class="box full">
+      <h2>Timeline</h2>
+      <ul class="log" id="log"></ul>
+    </div>
+
+    <div class="box full">
+      <h2>What each mechanism shows</h2>
+      <div class="legend">
+        <div><b>Energy costs.</b> Making an identity, a fake account, or a bribe costs Energy, so every attempt has a price.</div>
+        <div><b>Fixed supply.</b> Total Energy never changes. The check in the stats panel should always read balanced.</div>
+        <div><b>Idle decay.</b> Sitting on Energy without taking part slowly returns it to the shared well.</div>
+        <div><b>Lasting history.</b> Contributions, claims and disputes stay on each citizen's record and set their standing.</div>
+        <div><b>Fake accounts.</b> A new account has no history, so it adds no vote weight.</div>
+        <div><b>Votes by standing.</b> Votes weigh by earned standing, not by the number of accounts.</div>
+        <div><b>Courts with stakes.</b> A judge locks Energy as a stake. An unreported bribe, or one exposed later, costs that stake.</div>
+        <div><b>Prediction markets.</b> Bets are escrowed. Winners split the pot, so being right has a cost to being wrong.</div>
+      </div>
+    </div>
+  </div>
+
+  <p class="foot">Behaviour profiles are simulation roles, not verdicts on real people. Reported bribes and free-riding are shown as they happen on the shared record.</p>
+
+<script>
+/* ---------- constants ---------- */
+const W = 1000, H = 520;
+const START_E = 100;
+const ZONES = {
+  market: { x: 170, y: 390, label: "Market" },
+  hall:   { x: 500, y: 250, label: "Council Hall" },
+  court:  { x: 830, y: 390, label: "Court" },
+  well:   { x: 500, y: 450, label: "Shared Well" }
+};
+const ROSTER = [
+  ["Ana","C"],["Ben","C"],["Cara","C"],["Dev","F"],["Eve","S"],
+  ["Femi","N"],["Gus","F"],["Hana","C"],["Ivo","N"],["Jun","C"],
+  ["Kofi","N"],["Lena","C"],["Milo","F"],["Nia","N"],["Omar","S"],
+  ["Pia","N"],["Quin","C"],["Rosa","N"],["Sol","S"],["Tariq","C"]
+];
+const COLORS = ["#c9d6c3","#d9a266","#8fb3c9","#c2625a","#b9a3d6","#e0d17a","#7fc4b0","#d68fb5"];
+const PROFILE = { C:"cooperative", N:"neutral", F:"free-rider", S:"bad actor" };
+const P_YES = { C:0.85, N:0.5, F:0.3, S:0.2 };
+const TOTAL_E = ROSTER.length * START_E;
+
+/* ---------- state ---------- */
+let S;
+const rnd = Math.random;
+const pick = arr => arr[Math.floor(rnd() * arr.length)];
+
+function newState() {
+  const people = ROSTER.map(([name, arch], i) => {
+    const x = ZONES.hall.x + (rnd() - 0.5) * 260, y = ZONES.hall.y + (rnd() - 0.5) * 80;
+    return { id: i, name, arch, color: COLORS[i % COLORS.length], x, y, tx: x, ty: y,
+      E: START_E, stake: 0, contrib: 0, claimed: 0, penalty: 0, fakes: 0, idle: 0,
+      acted: false, pins: [], bubble: "", bubbleUntil: 0, phase: rnd() * 6, voted: null, bet: null };
+  });
+  return { tick: 0, people, pool: 0, built: 0, wells: 0, log: [], proposal: null,
+    market: { bets: [], escrow: 0 }, cases: [], selected: null };
+}
+
+/* ---------- helpers ---------- */
+const rep = p => Math.round((p.contrib - p.claimed) / 10) - p.penalty;
+const weight = p => 1 + Math.max(0, rep(p));           // fake accounts never vote
+const totalSupply = () => S.people.reduce((s, p) => s + p.E + p.stake, 0) + S.pool + S.market.escrow + S.built;
+
+function logE(tag, text, cls) {
+  S.log.unshift({ tag, text, cls: cls || "" });
+  if (S.log.length > 120) S.log.length = 120;
+}
+function pin(p, text, cls) {
+  p.pins.unshift({ text, cls: cls || "" });
+  if (p.pins.length > 8) p.pins.length = 8;
+}
+function act(p, text) {
+  p.acted = true; p.bubble = text; p.bubbleUntil = performance.now() + 2200;
+}
+function goZone(p, zone) {
+  const z = ZONES[zone];
+  p.tx = z.x + (rnd() - 0.5) * 170;
+  p.ty = z.y + (rnd() - 0.5) * 50;
+}
+
+/* ---------- actions (used by both the simulation and the user) ---------- */
+function contribute(p, amt = 10) {
+  if (p.E < amt) return false;
+  p.E -= amt; S.pool += amt; p.contrib += amt;
+  pin(p, `contributed ${amt}`, "good"); act(p, `+${amt} to the well`); goZone(p, "well");
+  logE("Pool", `${p.name} puts ${amt} Energy into the shared well.`, "good");
+  return true;
+}
+function claim(p, amt = 15) {
+  if (S.pool < amt) return false;
+  S.pool -= amt; p.E += amt; p.claimed += amt;
+  pin(p, `claimed ${amt}`, "bad"); act(p, `take ${amt}`); goZone(p, "well");
+  logE("Pool", `${p.name} takes ${amt} from the shared well.`, "");
+  return true;
+}
+function makeFake(p) {
+  if (p.E < 10 || p.fakes >= 5) return false;
+  p.E -= 10; S.pool += 10; p.fakes++;
+  pin(p, "created a fake account", "bad"); act(p, "new alt"); goZone(p, "market");
+  logE("Sybil", `${p.name} creates a fake account for 10 Energy. It has no history, so it carries no vote weight.`, "bad");
+  return true;
+}
+function openCase(briber) {
+  if (briber.E < 50) return false;
+  const candidates = S.people.filter(q => q !== briber && q.E >= 40 && !S.cases.some(c => c.judge === q));
+  const judge = pick(candidates);
+  if (!judge) return false;
+  briber.E -= 50;
+  judge.E += 50;                 // the bribe is received
+  judge.E -= 40; judge.stake = 40; // the judge locks a stake
+  const c = { briber, judge, amount: 50, ticks: 4, reported: false };
+  S.cases.push(c);
+  pin(briber, "offered a bribe to a judge", "bad");
+  act(briber, "a bribe..."); act(judge, "stake 40");
+  goZone(briber, "court"); goZone(judge, "court");
+  logE("Court", `${briber.name} offers ${judge.name} 50 Energy to rule their way. The offer goes on the timeline, and ${judge.name} locks 40 Energy as a stake.`, "bad");
+  return c;
+}
+function report(c, reporter) {
+  if (!c || c.reported) return false;
+  c.reported = true;
+  logE("Court", `${reporter ? reporter.name : "A witness"} reports the bribe to the court.`, "good");
+  return true;
+}
+function resolveCase(c) {
+  S.cases = S.cases.filter(x => x !== c);
+  const j = c.judge, b = c.briber;
+  if (c.reported) {
+    const seized = Math.min(c.amount, j.E);
+    j.E -= seized; S.pool += seized + j.stake; j.stake = 0;
+    j.penalty += 5; b.penalty += 3;
+    pin(j, "ruling overturned, stake forfeited", "bad");
+    pin(b, "bribe caught, standing lost", "bad");
+    logE("Ruling", `The bribe is exposed. ${j.name}'s stake and the bribe go back to the well. ${b.name} loses standing.`, "good");
+  } else {
+    j.E += j.stake; j.stake = 0; j.penalty += 3;
+    pin(j, "bribe went unreported", "bad");
+    pin(b, "bribe went unreported", "");
+    logE("Ruling", `Nobody reports it. ${j.name} keeps the bribe and gets the stake back. The record shows it anyway.`, "bad");
+  }
+}
+function vote(p, side) {
+  if (!S.proposal || p.voted) return false;
+  const w = weight(p);
+  p.voted = side;
+  if (side === "yes") S.proposal.yes += w; else S.proposal.no += w;
+  act(p, side === "yes" ? "yes" : "no");
+  return true;
+}
+function bet(p, side, amt = 5) {
+  if (!S.proposal || p.E < amt || p.bet) return false;
+  p.E -= amt; S.market.escrow += amt; p.bet = { side, amt };
+  S.market.bets.push({ p, side, amt });
+  act(p, `bet ${side}`);
+  return true;
+}
+function resolveProposal() {
+  const pr = S.proposal;
+  const passed = pr.yes > pr.no && pr.yes + pr.no > 0;
+  let note = "";
+  if (passed && S.pool >= 30) { S.pool -= 30; S.built += 30; S.wells++; note = " A new well is built from the shared pool."; }
+  else if (passed) note = " It passed, but the pool lacks 30 Energy, so nothing is built.";
+  logE("Vote", `${pr.text} Yes ${pr.yes} · No ${pr.no}. ${passed ? "Passed." : "Failed."}${note}`, passed ? "good" : "");
+  // settle the market: winners split the escrow in proportion to their stake
+  const side = passed ? "yes" : "no";
+  const total = S.market.escrow;
+  const winners = S.market.bets.filter(b => b.side === side);
+  const winTotal = winners.reduce((s, b) => s + b.amt, 0);
+  if (winTotal > 0) {
+    let paid = 0;
+    winners.forEach(b => { const share = Math.floor(total * b.amt / winTotal); b.p.E += share; paid += share; });
+    S.pool += total - paid;
+  } else {
+    S.pool += total;
+  }
+  S.market = { bets: [], escrow: 0 };
+  S.people.forEach(p => { p.bet = null; p.voted = null; });
+  S.proposal = null;
+}
+
+/* ---------- simulation tick ---------- */
+function tick() {
+  S.tick++;
+  S.people.forEach(p => { p.acted = false; });
+
+  // court cases
+  S.cases.slice().forEach(c => {
+    c.ticks--;
+    if (c.ticks <= 0) {
+      if (!c.reported && rnd() < 0.5) { c.reported = true; logE("Court", "A witness at court reports the bribe.", "good"); }
+      resolveCase(c);
+    }
+  });
+
+  // proposals and markets
+  if (!S.proposal && S.tick % 8 === 0) {
+    S.proposal = { text: "Use 30 Energy from the shared pool for a new well?", yes: 0, no: 0, ticks: 5 };
+    logE("Vote", S.proposal.text, "");
+  } else if (S.proposal) {
+    S.proposal.ticks--;
+    if (S.proposal.ticks <= 0) resolveProposal();
+  }
+
+  S.people.forEach(p => {
+    if (S.proposal && !p.voted && rnd() < 0.3) vote(p, rnd() < P_YES[p.arch] ? "yes" : "no");
+    if (S.proposal && !p.bet && p.E >= 10 && rnd() < 0.12) {
+      const side = p.voted ? (rnd() < 0.6 ? p.voted : (p.voted === "yes" ? "no" : "yes")) : (rnd() < 0.5 ? "yes" : "no");
+      bet(p, side);
+    }
+
+    const r = rnd();
+    if (p.arch === "C") {
+      if (r < 0.35) contribute(p, 10);
+    } else if (p.arch === "N") {
+      if (r < 0.15) contribute(p, 10);
+      else if (r < 0.25) claim(p, 15);
+    } else if (p.arch === "F") {
+      if (r < 0.35) claim(p, 15);
+      else if (r < 0.4) contribute(p, 5);
+    } else if (p.arch === "S") {
+      if (r < 0.15) makeFake(p);
+      else if (r < 0.22 && !S.cases.some(c => c.briber === p)) openCase(p);
+    }
+
+    if (!p.acted) {
+      p.idle++;
+      if (p.idle >= 4 && p.idle % 4 === 0 && p.E > 0) {
+        const dec = Math.floor(p.E * 0.05);
+        if (dec > 0) { p.E -= dec; S.pool += dec; logE("Decay", `${p.name} has been idle, so ${dec} unused Energy returns to the well.`, ""); }
+      }
+    } else {
+      p.idle = 0;
+    }
+    if (!p.acted && rnd() < 0.3) goZone(p, pick(Object.keys(ZONES)));
+  });
+  if (S.log.length > 0 && S.tick % 10 === 0) {
+    logE("Check", `Supply check: ${totalSupply()} of ${TOTAL_E} Energy accounted for.`, totalSupply() === TOTAL_E ? "ok" : "bad");
+  }
+}
+
+/* ---------- rendering ---------- */
+const canvas = document.getElementById("world");
+const ctx = canvas.getContext("2d");
+
+function drawBuilding(zoneKey, kind) {
+  const z = ZONES[zoneKey];
+  ctx.save();
+  if (kind === "market") {
+    ctx.fillStyle = "#23272e"; ctx.fillRect(z.x - 90, z.y - 70, 180, 80);
+    ctx.fillStyle = "#3a3f48"; ctx.fillRect(z.x - 100, z.y - 80, 200, 12);
+    for (let i = -2; i <= 2; i++) { ctx.fillStyle = i % 2 ? "#d9a266" : "#c9d6c3"; ctx.fillRect(z.x + i * 34 - 12, z.y - 68, 24, 14); }
+  } else if (kind === "hall") {
+    ctx.fillStyle = "#23272e"; ctx.fillRect(z.x - 110, z.y - 60, 220, 70);
+    ctx.beginPath(); ctx.moveTo(z.x - 120, z.y - 60); ctx.lineTo(z.x, z.y - 105); ctx.lineTo(z.x + 120, z.y - 60); ctx.closePath(); ctx.fillStyle = "#3a3f48"; ctx.fill();
+    ctx.fillStyle = "#c9d6c3"; for (let i = -3; i <= 3; i++) ctx.fillRect(z.x + i * 30 - 3, z.y - 52, 6, 56);
+  } else if (kind === "court") {
+    ctx.fillStyle = "#23272e"; ctx.fillRect(z.x - 90, z.y - 60, 180, 70);
+    ctx.fillStyle = "#3a3f48"; ctx.fillRect(z.x - 100, z.y - 70, 200, 12);
+    ctx.fillStyle = "#8fb3c9"; for (let i = -2; i <= 2; i++) ctx.fillRect(z.x + i * 36 - 4, z.y - 56, 8, 50);
+  }
+  ctx.fillStyle = "#8a8f98"; ctx.font = "13px Inter, sans-serif"; ctx.textAlign = "center";
+  ctx.fillText(z.label, z.x, z.y + 30 + (kind === "well" ? 0 : 0));
+  ctx.restore();
+}
+function drawWell() {
+  const z = ZONES.well;
+  ctx.save();
+  ctx.strokeStyle = "#8fb3c9"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(z.x, z.y - 6, 46, 14, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = "rgba(143,179,201,0.18)"; ctx.beginPath(); ctx.ellipse(z.x, z.y - 6, 40, 10, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#8a8f98"; ctx.font = "13px Inter, sans-serif"; ctx.textAlign = "center";
+  ctx.fillText(`${z.label}: ${S.pool} E`, z.x, z.y + 26);
+  ctx.restore();
+}
+function drawGround() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#131821"); g.addColorStop(1, "#0d1116");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#171c24"; ctx.fillRect(0, 330, W, H - 330);
+  ctx.strokeStyle = "#232a35"; ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 50) { ctx.beginPath(); ctx.moveTo(x, 330); ctx.lineTo(x - 40, H); ctx.stroke(); }
+}
+function drawStick(p, walking, ghost, offsetX) {
+  const x = p.x + (offsetX || 0), y = p.y;
+  const s = Math.sin(p.phase) * (walking ? 7 : 0);
+  ctx.save();
+  ctx.strokeStyle = p.color; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+  if (ghost) { ctx.globalAlpha = 0.3; ctx.setLineDash([3, 3]); }
+  ctx.beginPath(); ctx.arc(x, y - 30, 6.5, 0, Math.PI * 2);
+  if (ghost) ctx.stroke(); else { ctx.fillStyle = p.color; ctx.fill(); }
+  ctx.beginPath();
+  ctx.moveTo(x, y - 22); ctx.lineTo(x, y - 8);
+  ctx.moveTo(x, y - 18); ctx.lineTo(x - 7 + s * 0.3, y - 11);
+  ctx.moveTo(x, y - 18); ctx.lineTo(x + 7 - s * 0.3, y - 11);
+  ctx.moveTo(x, y - 8); ctx.lineTo(x - 6 + s, y + 2);
+  ctx.moveTo(x, y - 8); ctx.lineTo(x + 6 - s, y + 2);
+  ctx.stroke();
+  ctx.restore();
+}
+function drawBubble(p) {
+  if (performance.now() > p.bubbleUntil || !p.bubble) return;
+  ctx.save();
+  ctx.font = "12px Inter, sans-serif";
+  const w = ctx.measureText(p.bubble).width + 12;
+  const bx = p.x - w / 2, by = p.y - 62;
+  ctx.fillStyle = "#e8e6e1"; ctx.fillRect(bx, by, w, 18);
+  ctx.fillStyle = "#0d0f12"; ctx.textAlign = "center"; ctx.fillText(p.bubble, p.x, by + 13);
+  ctx.restore();
+}
+function draw() {
+  drawGround();
+  drawBuilding("market", "market");
+  drawBuilding("hall", "hall");
+  drawBuilding("court", "court");
+  drawWell();
+  if (S.proposal) {
+    ctx.save(); ctx.fillStyle = "#c9d6c3"; ctx.font = "12px Inter, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("Open vote: " + S.proposal.text, ZONES.hall.x, 60); ctx.restore();
+  }
+  if (S.cases.length) {
+    ctx.save(); ctx.fillStyle = "#c2625a"; ctx.font = "12px Inter, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`${S.cases.length} open case${S.cases.length > 1 ? "s" : ""}`, ZONES.court.x, 60); ctx.restore();
+  }
+  S.people.forEach(p => {
+    const dx = p.tx - p.x, dy = p.ty - p.y;
+    const d = Math.hypot(dx, dy);
+    const walking = d > 1;
+    if (walking) {
+      const step = Math.min(d, 1.6);
+      p.x += dx / d * step; p.y += dy / d * step;
+      p.phase += 0.25;
+    }
+    for (let i = 0; i < p.fakes; i++) drawStick(p, walking, true, -22 - i * 9);
+    if (p === S.selected) {
+      ctx.save(); ctx.strokeStyle = "#e0d17a"; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.arc(p.x, p.y - 14, 26, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+    drawStick(p, walking, false, 0);
+    ctx.save(); ctx.fillStyle = "#8a8f98"; ctx.font = "11px Inter, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(p.name, p.x, p.y + 15); ctx.restore();
+    drawBubble(p);
+  });
+}
+
+function renderStats() {
+  const supply = totalSupply();
+  const ok = supply === TOTAL_E;
+  const escrow = S.market.escrow;
+  const yesEsc = S.market.bets.filter(b => b.side === "yes").reduce((s, b) => s + b.amt, 0);
+  const price = escrow ? Math.round(100 * yesEsc / escrow) : null;
+  const cases = S.cases.length;
+  document.getElementById("stats").innerHTML = `
+    <span>Round</span><span>${S.tick}</span>
+    <span>Shared well</span><span>${S.pool} E</span>
+    <span>Wells built</span><span>${S.wells}</span>
+    <span>Open vote</span><span>${S.proposal ? S.proposal.yes + " yes · " + S.proposal.no + " no" : "none"}</span>
+    <span>Market on yes</span><span>${price === null ? "no bets yet" : price + "% (" + escrow + " E in play)"}</span>
+    <span>Open court cases</span><span>${cases}</span>
+    <span>Energy accounted</span><span class="${ok ? "ok" : "bad"}">${supply} / ${TOTAL_E} ${ok ? "✓" : "⚠"}</span>`;
+  document.getElementById("clock").textContent = S.proposal ? "Vote closes in " + S.proposal.ticks + " rounds" : "";
+}
+
+function renderLog() {
+  document.getElementById("log").innerHTML = S.log.slice(0, 60).map(l =>
+    `<li><span class="tag">${l.tag}</span><span class="${l.cls}">${l.text}</span></li>`).join("") ||
+    `<li class="muted">The town is quiet. Press Pause or Speed to change the pace.</li>`;
+}
+
+function renderPanel() {
+  const p = S.selected;
+  const who = document.getElementById("who");
+  const pinsEl = document.getElementById("pins");
+  const act = document.getElementById("actions");
+  if (!p) {
+    who.innerHTML = `<span class="muted">Click a citizen on the map.</span>`;
+    pinsEl.innerHTML = ""; act.innerHTML = ""; return;
+  }
+  who.innerHTML = `<b style="color:${p.color}">${p.name}</b> <span class="muted">· ${PROFILE[p.arch]} · ${p.E} Energy${p.stake ? " · " + p.stake + " staked" : ""} · standing ${rep(p)}${p.fakes ? " · " + p.fakes + " fake" : ""}</span>`;
+  pinsEl.innerHTML = p.pins.length ? p.pins.map(x => `<span class="pin ${x.cls}">${x.text}</span>`).join("") : `<span class="pin">no record yet</span>`;
+
+  const openCaseNotReported = S.cases.find(c => !c.reported && c.briber !== p);
+  const buttons = [
+    ["Contribute 10", () => contribute(p, 10), p.E >= 10],
+    ["Claim 15", () => claim(p, 15), S.pool >= 15],
+    ["Fake account (10)", () => makeFake(p), p.E >= 10 && p.fakes < 5],
+    ["Offer bribe (50)", () => openCase(p), p.E >= 50],
+    ["Vote yes", () => vote(p, "yes"), !!S.proposal && !p.voted],
+    ["Vote no", () => vote(p, "no"), !!S.proposal && !p.voted],
+    ["Bet yes (5)", () => bet(p, "yes"), !!S.proposal && !p.bet && p.E >= 5],
+    ["Bet no (5)", () => bet(p, "no"), !!S.proposal && !p.bet && p.E >= 5],
+    ["Report open bribe", () => report(openCaseNotReported, p), !!openCaseNotReported]
+  ];
+  act.innerHTML = buttons.map((b, i) => `<button data-i="${i}" ${b[2] ? "" : "disabled"}>${b[0]}</button>`).join("");
+  act.querySelectorAll("button").forEach(btn => btn.onclick = () => {
+    const b = buttons[+btn.dataset.i];
+    b[1]();
+    refresh();
+  });
+}
+
+function refresh() { renderStats(); renderLog(); renderPanel(); }
+
+/* ---------- input ---------- */
+canvas.addEventListener("click", e => {
+  const r = canvas.getBoundingClientRect();
+  const lx = (e.clientX - r.left) * W / r.width, ly = (e.clientY - r.top) * H / r.height;
+  let best = null, bd = 28;
+  S.people.forEach(p => { const d = Math.hypot(p.x - lx, p.y - 14 - ly); if (d < bd) { bd = d; best = p; } });
+  S.selected = best;
+  refresh();
+});
+
+/* ---------- controls ---------- */
+const SPEEDS = [0.5, 1, 2];
+let speedIdx = 1, playing = true, timer = null;
+function startTimer() {
+  clearInterval(timer);
+  if (playing) timer = setInterval(() => { tick(); refresh(); }, 1400 / SPEEDS[speedIdx]);
+}
+document.getElementById("play").onclick = e => {
+  playing = !playing;
+  e.target.textContent = playing ? "Pause" : "Play";
+  startTimer();
+};
+document.getElementById("speed").onclick = e => {
+  speedIdx = (speedIdx + 1) % SPEEDS.length;
+  e.target.textContent = "Speed " + SPEEDS[speedIdx] + "×";
+  startTimer();
+};
+document.getElementById("reset").onclick = () => {
+  S = newState(); logE("Start", "A town of twenty. Everyone starts with 100 Energy. Total supply is fixed.", "");
+  refresh();
+};
+
+/* ---------- boot ---------- */
+S = newState();
+logE("Start", "A town of twenty. Everyone starts with 100 Energy. Total supply is fixed.", "");
+function frame() { draw(); requestAnimationFrame(frame); }
+refresh();
+startTimer();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
